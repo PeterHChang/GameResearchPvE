@@ -80,12 +80,13 @@ Synthesized from pitch v1 + 2 rounds of Investor x Player cross-review (docs 02-
 |---|---|---|
 | Starter pack | $1.99 | Day-1 cosmetic hero + coins, once |
 | Mini pack | $0.99 | Coins/gems |
-| Season Pass | $4.99 / 30 days | Real progression track; strong free track; finishable in ~25 min/day |
+| Season Pass | $4.99 / 30 days | Real progression track; strong free track; finishable in ~25 min/day; NO buy-tier button |
 | Cosmetic bundles | $9.99 | Gauntlet themes, trap skins, runner skins, echo trails, victims-counter flair; on a published calendar |
 | No-ads pass | $2.99 / month | Removes RV prompts, auto-grants their reward, never sells power |
 | Rewarded video | — | PvE + post-result double reward, max 4/day |
 | Creator codes | 5% | Capped until organic proven |
-| PvE convenience | — | Extra campaign retries, cosmetic-free build slots (PvE only; ranked normalized) |
+| ~~PvE convenience~~ | removed | Per player sign-off: retries free & unlimited, build slots free for all. Trap unlocks that affect ranked are earned only, never bought. |
+No-ads pass auto-grants RV rewards only as cosmetic currency, so nothing leaks into ranked.
 Target: ARPDAU $0.08-0.12 [Guessing], payer conversion 2-3%, D180 LTV > blended CPI.
 
 ## Soft-launch & funding gates (investor)
@@ -95,3 +96,7 @@ Target: ARPDAU $0.08-0.12 [Guessing], payer conversion 2-3%, D180 LTV > blended 
 
 ## 6-month live-ops sketch
 M1 launch season + Boss #1 · M2 clans + Revenge Weekend · M3 creator featured shelf + first collab theme · M4 real-time ranked beta · M5 Echo mode (from Game 2 tech) · M6 world championship ladder. Team ~12-16 [Guessing].
+
+## Sign-off status (round 3)
+- Investor: APPROVE WITH CONDITIONS — see 08_signoff_investor.md ($150K now, $500K scale at K>=0.25, $900K ceiling).
+- Player: APPROVE WITH CONDITIONS — see 07_signoff_player.md (applied to monetization table above).

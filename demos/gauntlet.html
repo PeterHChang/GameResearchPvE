@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gauntlet demo</title>
+<meta name="claude:search" content="Playable prototype of Gauntlet, a one-thumb mobile trap-run game. Raid another player's recorded three-lane trap gauntlet by swiping lanes and tapping to jump, then tweak your own auto-built gauntlet, read an overnight defense report, patch a weak row and take revenge. Sandstone temple look with spikes, saws, lasers, walls and crushers; resembles a runner crossed with base-raid games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful, cheeky arcade. IDEA a sandstone temple trap corridor seen from above.
+   PICTURE the run itself fills the screen. COLOUR sand floor, cocoa walls, tomato traps, gold vault.
+   TYPE Lilita One titles, Nunito UI. LAYOUT 9:16 stage letterboxed, back link top-left. */
+html,body{margin:0;height:100%;background:#2b1b17;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;display:block;border-radius:14px;box-shadow:0 10px 40px #0008}
+#back{position:fixed;left:10px;top:10px;z-index:2;font:900 13px Nunito,sans-serif;color:#ffe9c7;background:#0006;padding:8px 12px;border-radius:20px;text-decoration:none}
+@media (prefers-reduced-motion:reduce){#c{box-shadow:none}}
+</style>
+</head>
+<body>
+<a id="back" href="index.html">&larr; All demos</a>
+<canvas id="c" aria-label="Gauntlet game canvas"></canvas>
+<script>
+{
+const GX=60,GY=112,CW=80,CH=29,W=360,H=640,LX=[90,180,270],ROWH=80,ROWS=12,START=150,SPEED=165,DT=1/60;
+const END=START+ROWS*ROWH+70;
+const C={bg:'#3b2620',floor:'#ecc48f',floor2:'#e3b57c',ink:'#2b1b17',red:'#e8453c',gold:'#ffcf3f',teal:'#18b3a3',cream:'#fff4e0',stone:'#6b6f7a',brick:'#b5523b',dim:'#8a6a55'};
+const NAMES={s:'SPIKES',w:'WALL',c:'CRUSHER',laser:'LASER',saw:'SAW'};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let scale=1;
+function fit(){const dpr=window.devicePixelRatio||1;scale=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0)}
+addEventListener('resize',fit);fit();
+
+// ---------- grids ----------
+function parse(rows){return rows.map(r=>r==='L'?{row:'laser',cells:[null,null,null]}:r==='S'?{row:'saw',cells:[null,null,null]}:{row:null,cells:[...r].map(ch=>ch==='.'?null:ch)})}
+const clone=g=>g.map(r=>({row:r.row,cells:[...r.cells]}));
+const MIKA=parse(['...','.s.','...','w..','L','..w','ss.','...','S','.c.','w.w','...']);
+const KAI=parse(['s.s','w..','L','.w.','s..','S','..c','w..','L','.ws','...','S']);
+const MINE=parse(['.s.','s..','.w.','L','w.s','...','S','.s.','w..','c.s','...','.w.']);
+
+// ---------- deterministic rng ----------
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>[...s].reduce((h,ch)=>Math.imul(h^ch.charCodeAt(0),16777619),2166136261);
+
+// ---------- trap timing ----------
+const rowY=r=>START+r*ROWH+ROWH/2;
+const crusherDown=(t,r,l)=>((t*0.8+r*0.37+l*0.21)%1)<0.35;
+const laserOn=(t,r)=>((t*0.6+r*0.29)%1)<0.5;
+const sawX=(t,r)=>180+92*Math.sin(t*2.6+r*1.3);
+
+// ---------- engine (pure, fixed step) ----------
+function newRun(grid){return{grid,t:0,tick:0,lane:1,x:LX[1],y:0,air:0,hearts:3,inv:0,hit:new Set(),done:false,win:false,killer:null,events:[],plan:{}}}
+function act(s,a){if(a==='L'&&s.lane>0)s.lane--;else if(a==='R'&&s.lane<2)s.lane++;else if(a==='J'&&s.air<=0)s.air=0.55}
+function step(s,acts){
+  if(s.done)return;
+  for(const a of acts)act(s,a);
+  s.t+=DT;s.tick++;
+  s.x+=(LX[s.lane]-s.x)*Math.min(1,DT*20);
+  if(s.air>0)s.air-=DT;if(s.inv>0)s.inv-=DT;
+  s.y+=SPEED*DT*(s.inv>0.5?0.55:1);
+  const r=Math.floor((s.y-START)/ROWH);
+  if(r>=0&&r<ROWS){
+    const row=s.grid[r],cy=rowY(r),dy=Math.abs(s.y-cy);
+    const hitBy=(type,key)=>{if(s.inv>0||s.hit.has(key))return;s.hit.add(key);s.hearts--;s.inv=0.8;s.events.push({type,r,tick:s.tick});if(s.hearts<=0){s.done=true;s.win=false;s.killer=type}};
+    if(row.row==='laser'&&dy<12&&laserOn(s.t,r)&&s.air<=0)hitBy('laser',r+':L');
+    if(row.row==='saw'&&dy<18&&Math.abs(s.x-sawX(s.t,r))<32)hitBy('saw',r+':S');
+    for(let l=0;l<3;l++){const c=row.cells[l];if(!c||Math.abs(s.x-LX[l])>32)continue;
+      if(c==='s'&&dy<16&&s.air<=0)hitBy('s',r+':'+l);
+      if(c==='w'&&dy<16)hitBy('w',r+':'+l);
+      if(c==='c'&&dy<14&&crusherDown(s.t,r,l))hitBy('c',r+':'+l)}
+  }
+  if(!s.done&&s.y>=END){s.done=true;s.win=true}
+  if(s.t>30){s.done=true}
+}
+// AI raider: skill = chance of reading each row correctly
+function aiActs(s,skill,rand){
+  const out=[];const r=Math.floor((s.y-START+ROWH*0.7)/ROWH);
+  if(r>=0&&r<ROWS){
+    if(!(r in s.plan)){
+      const row=s.grid[r],cy=rowY(r),ta=(cy-s.y)/SPEED,good=rand()<skill;let lane=s.lane,jump=false;
+      if(good){
+        if(row.row==='saw'){const sx=sawX(s.t+ta,r);lane=[0,1,2].sort((a,b)=>Math.abs(LX[b]-sx)-Math.abs(LX[a]-sx))[0]}
+        else if(row.row==='laser'){jump=true}
+        else{const cost=c=>c==null?0:c==='s'?1:c==='c'?2:9;let best=9;
+          for(const l of [s.lane,1,0,2]){const k=cost(row.cells[l])+Math.abs(l-s.lane)*0.1;if(k<best){best=k;lane=l}}
+          jump=row.cells[lane]==='s'}
+      }
+      s.plan[r]={lane,jump,cy};
+    }
+    const p=s.plan[r];
+    if(s.lane<p.lane)out.push('R');else if(s.lane>p.lane)out.push('L');
+    if(p.jump&&s.air<=0&&s.y>p.cy-46&&s.y<p.cy-30)out.push('J');
+  }
+  return out;
+}
+function simulate(grid,skill,seed){const s=newRun(grid),rand=rng(seed);while(!s.done)step(s,aiActs(s,skill,rand));return s}
+const botValid=g=>!g.some(r=>r.cells.every(c=>c==='w'))&&simulate(g,1,7).win;
+
+// ---------- input ----------
+let queue=[],btns=[],down=null,toast=null;
+function toPt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}}
+cv.addEventListener('pointerdown',e=>{down={...toPt(e),t:performance.now()};e.preventDefault()});
+cv.addEventListener('pointerup',e=>{if(!down)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;
+  if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){gesture(dx<0?'L':'R');return}
+  if(dy<-26){gesture('J');return}
+  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){b.cb(p);return}
+  tap(d)});
+addEventListener('keydown',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'J',' ':'J'}[e.key];if(k){gesture(k);e.preventDefault()}
+  if(e.key==='Enter'){const b=btns.find(b=>b.primary);if(b)b.cb({})}});
+function gesture(a){if(mode==='run')queue.push(a);else if(a==='J'&&mode!=='build'&&mode!=='patch'){const b=btns.find(b=>b.primary);if(b)b.cb({})}}
+function tap(p){if(mode==='run')queue.push('J');else if(mode==='build'||mode==='patch')buildTap(p)}
+
+// ---------- game flow ----------
+const T0=performance.now();let firstResult=null;
+let mode='title',run=null,log=[],target=null,raidNo=0,trophies=0,coins=0,lastLog=null,replayIdx=0;
+let mine=clone(MINE),picks=3,offers=[],sel=null,victims=0,report=[],watch=null,patchRow=-1,patched=false,banner=null,flash=0;
+const POOL=['s','w','c','laser','saw'];
+function deal(){const r=Math.random;offers=[0,1,2].map(()=>POOL[Math.floor(r()*POOL.length)]);sel=null}
+function startRaid(t){target=t;run=newRun(t.grid);log=[];mode='run';queue=[];banner=null}
+function finishRaid(){if(!firstResult)firstResult=(performance.now()-T0)/1000;lastLog=log.slice();
+  if(run.win){trophies+=target.reward;coins+=target.coins}else trophies-=6;mode='result'}
+function say(msg){toast={msg,until:performance.now()+2200}}
+
+function buildTap(p){
+  const gx=GX,gy=GY,ch=CH,cw=CW;
+  const r=ROWS-1-Math.floor((p.y-gy)/ch),l=Math.floor((p.x-gx)/cw);
+  if(r<0||r>=ROWS||p.x<gx||p.x>gx+cw*3)return;
+  if(mode==='patch'&&r!==patchRow){say('Patch goes in the glowing row');return}
+  const row=mine[r];
+  if(!sel){ // remove a trap to refund a pick (build only)
+    if(mode==='build'&&(row.row||row.cells[l])){if(row.row)row.row=null;else row.cells[l]=null;picks++;say('Trap removed')}
+    else say('Pick a trap from the tray first');return}
+  const g=clone(mine),R=g[r];
+  if(sel==='laser'||sel==='saw'){if(R.row||R.cells.some(c=>c)){say('Row traps need an empty row');return}R.row=sel}
+  else{if(R.row||R.cells[l]){say('That tile is taken');return}R.cells[l]=sel}
+  if(!botValid(g)){say('Bot could not clear it. Unfair, so blocked.');return}
+  mine=g;sel=null;
+  if(mode==='patch'){patched=true;say('Patched. Bot-validated.')}else{picks--;say('Placed. Bot can still clear it.');if(picks>0)deal();else offers=[]}
+}
+function runDefense(){
+  const crew=[['Dex',.45],['Juno',.62],['Rafi',.3],['Kai',.95],['Bo',.5],['Tess',.72]];
+  report=crew.map(([n,k])=>{const seed=hash(n);const s=simulate(mine,k,seed);return{n,k,seed,win:s.win,killer:s.killer}});
+  if(!report.some(x=>x.win)){const k=report.find(x=>x.n==='Kai');k.k=1;k.seed=7;k.win=true;k.killer=null}
+  if(!report.some(x=>!x.win)){const r=report.find(x=>x.n==='Rafi');const s=simulate(mine,0,r.seed);if(!s.win){r.k=0;r.win=false;r.killer=s.killer}}
+  victims=report.filter(x=>!x.win).length;mode='defense';
+  const gaps=mine.map((r,i)=>r.row||r.cells.some(c=>c)?-1:i).filter(i=>i>=0);patchRow=gaps.length?gaps[Math.floor(gaps.length/2)]:mine.findIndex(r=>!r.row&&r.cells.filter(c=>c).length<2);patched=false;
+}
+
+// ---------- drawing helpers ----------
+function txt(s,x,y,size,col,align='center',font='Lilita One'){ctx.font=`${font==='Nunito'?'900 ':''}${size}px "${font}",system-ui,sans-serif`;ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
+function button(label,x,y,w,h,cb,opt={}){rr(x,y+4,w,h,14,'#0005');rr(x,y,w,h,14,opt.bg||C.gold,C.ink);txt(label,x+w/2,y+h/2+1,opt.size||20,opt.col||C.ink);btns.push({x,y,w,h,cb,primary:opt.primary})}
+function chip(s,x,y,bg,col){ctx.font='900 11px Nunito,sans-serif';const w=ctx.measureText(s).width+16;rr(x-w/2,y-10,w,20,10,bg);txt(s,x,y+1,11,col,'center','Nunito')}
+function runner(x,y,air,col,blink,face){const sc=1+(air>0?Math.sin(Math.min(1,(0.55-air)/0.55)*Math.PI)*0.35:0);
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(x,y+14,14,6,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(x,y-(sc-1)*30);ctx.scale(sc,sc);if(blink)ctx.globalAlpha=0.45;
+  ctx.fillStyle=col;ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,15,18,0,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=C.red;ctx.fillRect(-15,2,30,6);ctx.strokeRect(-15,2,30,6);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-6,-6,5,0,7);ctx.arc(6,-6,5,0,7);ctx.fill();
+  ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(-5,face==='panic'?-4:-7,2.4,0,7);ctx.arc(7,face==='panic'?-4:-7,2.4,0,7);ctx.fill();ctx.restore()}
+function drawTrap(type,x,y,t,r,l,small){
+  const k=small?0.42:1;ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.lineWidth=3;ctx.strokeStyle=C.ink;
+  if(type==='s'){ctx.fillStyle=C.stone;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*20-10,14);ctx.lineTo(i*20,-14);ctx.lineTo(i*20+10,14);ctx.closePath();ctx.fill();ctx.stroke()}ctx.fillStyle='#fff8';ctx.fillRect(-2,-8,3,10)}
+  if(type==='w'){rr(-38,-18,76,36,4,C.brick,C.ink);ctx.strokeStyle='#7d3424';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-38,0);ctx.lineTo(38,0);ctx.moveTo(-12,-18);ctx.lineTo(-12,0);ctx.moveTo(14,0);ctx.lineTo(14,18);ctx.stroke()}
+  if(type==='c'){const d=small?0:crusherDown(t,r,l)?1:((t*0.8+r*0.37+l*0.21)%1)>0.85?0.5:0;rr(-30,-20,60,40,6,'#0002');ctx.translate(0,-20+d*20);rr(-28,-14,56,28,5,'#4a3a33',C.ink);ctx.fillStyle=C.gold;ctx.fillRect(-20,-4,40,6)}
+  ctx.restore()}
+function drawRowTrap(type,y,t,r,small,x0=45,w=270){
+  if(type==='laser'){const on=small||laserOn(t,r);rr(x0-8,y-12,14,24,4,'#4a3a33',C.ink);rr(x0+w-6,y-12,14,24,4,'#4a3a33',C.ink);
+    if(on){ctx.fillStyle='#ff3b3b55';ctx.fillRect(x0,y-7,w,14);ctx.fillStyle='#ff3b3b';ctx.fillRect(x0,y-3,w,6);ctx.fillStyle='#fff';ctx.fillRect(x0,y-1,w,2)}else{ctx.setLineDash([4,6]);ctx.strokeStyle='#ff3b3b88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+w,y);ctx.stroke();ctx.setLineDash([])}}
+  if(type==='saw'){ctx.fillStyle='#0003';ctx.fillRect(x0,y-3,w,6);const sx=small?x0+w/2:sawX(t,r),R=small?11:24;ctx.save();ctx.translate(sx,y);ctx.rotate(t*12);ctx.fillStyle='#c9ced6';ctx.strokeStyle=C.ink;ctx.lineWidth=2.5;ctx.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,rad=i%2?R:R*0.78;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(0,0,R*0.22,0,7);ctx.fill();ctx.restore()}
+}
+function drawRun(s,label,col){
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  const sy=wy=>H-170-(wy-s.y);
+  // side walls with torches
+  for(let k=0;k<12;k++){const wy=Math.floor((s.y-200)/120)*120+k*120,y=sy(wy);ctx.fillStyle='#4a3028';ctx.fillRect(0,y-60,40,56);ctx.fillRect(320,y-60,40,56);ctx.fillStyle=C.gold;ctx.beginPath();ctx.arc(20,y-30,5+Math.sin(s.t*9+k)*1.5,0,7);ctx.arc(340,y-30,5+Math.cos(s.t*9+k)*1.5,0,7);ctx.fill()}
+  ctx.fillStyle=C.floor;ctx.fillRect(45,0,270,H);
+  for(let r=0;r<ROWS;r++){const y=sy(rowY(r));if(y<-60||y>H+60)continue;ctx.fillStyle=r%2?C.floor2:C.floor;ctx.fillRect(45,y-ROWH/2,270,ROWH)}
+  ctx.strokeStyle='#c99a62';ctx.lineWidth=2;ctx.setLineDash([8,10]);for(const x of [135,225]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}ctx.setLineDash([]);
+  // start + vault
+  let y=sy(START-20);ctx.fillStyle=C.ink;ctx.fillRect(45,y,270,6);txt('START',180,y+24,18,C.dim);
+  y=sy(END);rr(95,y-62,170,62,10,C.gold,C.ink);txt('VAULT',180,y-30,26,C.ink);
+  for(let r=0;r<ROWS;r++){const row=s.grid[r],y=sy(rowY(r));if(y<-60||y>H+60)continue;
+    if(row.row)drawRowTrap(row.row,y,s.t,r);row.cells.forEach((c,l)=>c&&drawTrap(c,LX[l],y,s.t,r,l))}
+  runner(s.x,H-170,s.air,col||C.teal,s.inv>0&&Math.floor(s.t*16)%2,s.inv>0?'panic':'');
+  // HUD
+  rr(0,0,W,52,0,'#2b1b17ee');for(let i=0;i<3;i++){ctx.fillStyle=i<s.hearts?C.red:'#5a3f35';ctx.beginPath();const hx=64+i*26,hy=26;ctx.moveTo(hx,hy+8);ctx.bezierCurveTo(hx-14,hy-2,hx-8,hy-14,hx,hy-5);ctx.bezierCurveTo(hx+8,hy-14,hx+14,hy-2,hx,hy+8);ctx.fill()}
+  if(label)chip(label,226,26,C.cream,C.ink);
+  const pr=Math.min(1,s.y/END);rr(W-14,70,8,H-140,4,'#0005');rr(W-14,70+(H-140)*(1-pr),8,(H-140)*pr,4,C.gold);
+  if(flash>0){ctx.fillStyle=`rgba(232,69,60,${flash})`;ctx.fillRect(0,0,W,H);flash-=0.04}
+}
+
+// ---------- screens ----------
+let acc=0,lastT=performance.now();
+function frame(){
+  btns=[];const now=performance.now();acc+=Math.min(0.1,(now-lastT)/1000);lastT=now;let n=0;while(acc>=DT&&n<6){acc-=DT;n++}
+  if(mode==='title'){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+    const t=now/1000;ctx.fillStyle=C.floor;ctx.fillRect(45,250,270,250);drawRowTrap('saw',300,t,3,false);drawTrap('s',90,420,t,0,0);drawTrap('w',270,420,t,0,2);runner(180,440,0.3+0.25*Math.sin(t*4),C.teal);
+    txt('GAUNTLET',180,110,58,C.gold);txt('Build a trap run. Raid everyone else’s.',180,160,16,C.cream,'center','Nunito');
+    button('RAID NOW',80,530,200,60,()=>startRaid({name:'Mika',grid:clone(MIKA),reward:28,coins:140,tag:'RECORDED · Mika · built 2h ago'}),{primary:true,size:26});
+    txt('Demo · rivals are sample players',180,612,12,C.dim,'center','Nunito')}
+  else if(mode==='run'){const ev=run.events.length;for(let i=0;i<n&&!run.done;i++){const acts=i?[]:queue;if(!i)queue=[];for(const a of acts)log.push([run.tick,a]);step(run,acts)}if(run.events.length>ev){flash=0.35}drawRun(run,target.tag);if(run.done)finishRaid()}
+  else if(mode==='replay'){for(let i=0;i<n&&!run.done;i++){const acts=(lastLog||[]).filter(e=>e[0]===run.tick).map(e=>e[1]);step(run,acts)}drawRun(run,'REPLAY · your raid');if(run.done){if(!banner)banner={msg:run.win?'CLEARED':'KO',until:now+1300}}if(banner&&now>banner.until){banner=null;mode='result'}
+    chip('9:16 clip export happens here in the full game',180,H-24,'#0008','#fff')}
+  else if(mode==='dreplay'){for(let i=0;i<n&&!run.done;i++)step(run,aiActs(run,watch.k,watch.rand));if(run.events.length>watch.seen){const e=run.events[run.events.length-1];watch.seen=run.events.length;banner={msg:run.done?`YOUR ${NAMES[e.type]} GOT ${watch.n.toUpperCase()}!`:`-1 ♥ ${NAMES[e.type]}`,until:now+(run.done?2200:700)};flash=0.25}
+    drawRun(run,`DEFENSE REPLAY · ${watch.n} vs you`,'#9a7bd5');if(run.done&&(!banner||now>banner.until)){banner=null;mode='defense'}}
+  else if(mode==='result'){drawRun(run,target.tag);ctx.fillStyle='#2b1b17d9';ctx.fillRect(0,0,W,H);
+    txt(run.win?'VAULT CRACKED':'WIPED OUT',180,130,40,run.win?C.gold:C.red);
+    for(let i=0;i<3;i++){ctx.fillStyle=run.win&&i<run.hearts?C.gold:'#5a3f35';star(120+i*60,200,22)}
+    txt(run.win?`+${target.reward} trophies  ·  +${target.coins} coins`:`-6 trophies · ${target.name} earns them`,180,258,17,C.cream,'center','Nunito');
+    txt(`First raid result ${firstResult.toFixed(0)}s after opening`,180,290,13,C.dim,'center','Nunito');
+    button('WATCH REPLAY',60,330,240,52,()=>{run=newRun(target.grid);mode='replay';banner=null},{bg:C.cream});
+    button('RETRY (always free)',60,394,240,52,()=>startRaid(target),{bg:C.cream});
+    button(raidNo===0?'BUILD MY GAUNTLET':'SESSION SUMMARY',60,466,240,60,()=>{if(raidNo===0){raidNo=1;mode='build';deal()}else mode='summary'},{primary:true,size:22})}
+  else if(mode==='build'||mode==='patch')drawBuild(now);
+  else if(mode==='defense')drawDefense();
+  else if(mode==='summary')drawSummary();
+  if(banner&&now<banner.until){rr(20,250,320,70,16,C.red,C.ink);txt(banner.msg,180,286,banner.msg.length>18?22:30,'#fff')}
+  if(toast&&now<toast.until){rr(30,96,300,40,20,'#000d');txt(toast.msg,180,116,14,'#fff','center','Nunito')}
+  requestAnimationFrame(frame);
+}
+function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*0.45:r;ctx.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}ctx.closePath();ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.stroke()}
+function drawGrid(gx,gy,cw,ch,hl){
+  rr(gx-6,gy-6,cw*3+12,ch*ROWS+12,10,'#4a3028');
+  for(let r=0;r<ROWS;r++){const y=gy+(ROWS-1-r)*ch,row=mine[r];ctx.fillStyle=r===hl?'#ffcf3f':r%2?C.floor2:C.floor;ctx.fillRect(gx,y,cw*3,ch);
+    if(row.row)drawRowTrap(row.row,y+ch/2,0,r,true,gx+6,cw*3-12);row.cells.forEach((c,l)=>{if(c)drawTrap(c,gx+cw*l+cw/2,y+ch/2,0,r,l,true)})}
+  ctx.strokeStyle='#0002';ctx.lineWidth=1;for(let l=1;l<3;l++){ctx.beginPath();ctx.moveTo(gx+cw*l,gy);ctx.lineTo(gx+cw*l,gy+ch*ROWS);ctx.stroke()}
+  txt('VAULT',gx+cw*1.5,gy-16,13,C.gold);txt('START',gx+cw*1.5,gy+ch*ROWS+16,13,C.dim)}
+function drawBuild(now){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  const patch=mode==='patch';
+  txt(patch?'PATCH THE LEAK':'YOUR GAUNTLET',180,42,28,C.gold);
+  txt(patch?'Kai slipped through the glowing row. One free trap.':'Auto-built for you. Tweak it or ship it.',180,70,13,C.cream,'center','Nunito');
+  drawGrid(GX,GY,CW,CH,patch&&!patched?patchRow:-1);
+  const ty=556;
+  if(!patch||!patched){const list=patch?['s','w','c','laser','saw']:offers;const bw=patch?58:86,gap=patch?6:10,x0=(W-(list.length*bw+(list.length-1)*gap))/2;
+    list.forEach((o,i)=>{const x=x0+i*(bw+gap);rr(x,ty-56,bw,52,10,sel===o?C.gold:C.cream,C.ink);if(o==='laser'||o==='saw')drawRowTrap(o,ty-36,0,0,true,x+8,bw-16);else drawTrap(o,x+bw/2,ty-36,0,0,0,true);txt(NAMES[o],x+bw/2,ty-14,10,C.ink,'center','Nunito');btns.push({x,y:ty-56,w:bw,h:52,cb:()=>{sel=sel===o?null:o}})});
+    if(!patch)txt(picks>0?`${picks} draft pick${picks>1?'s':''} left · tap a tile to place`:'No picks left. Tap a trap to remove it.',180,ty-66,12,C.dim,'center','Nunito')}
+  if(patch){if(patched)button('REVENGE: RAID KAI',50,ty+10,260,54,()=>{raidNo=2;startRaid({name:'Kai',grid:clone(KAI),reward:41,coins:220,tag:'RECORDED · Kai · cleared you 3h ago'})},{primary:true})}
+  else button('OPEN FOR RAIDS',50,ty+10,260,54,runDefense,{primary:true});
+  txt('Every layout is cleared by a bot first, so no troll builds.',180,H-10,11,C.dim,'center','Nunito')}
+function drawDefense(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  txt('OVERNIGHT DEFENSE',180,58,30,C.gold);txt('Simulated raids by recorded runners',180,86,13,C.dim,'center','Nunito');
+  rr(110,104,140,70,14,C.red,C.ink);txt(String(victims),180,132,34,'#fff');txt('VICTIMS',180,160,12,'#fff','center','Nunito');
+  report.forEach((x,i)=>{const y=196+i*44;rr(24,y,312,38,10,x.win?'#5a3f35':C.cream);runner(46,y+22,0,x.win?'#9a7bd5':'#c9b2f0');txt(x.n,74,y+19,16,x.win?C.cream:C.ink,'left');
+    txt(x.win?'cleared your gauntlet':`KO by your ${NAMES[x.killer]}`,322,y+19,13,x.win?C.gold:C.red,'right','Nunito');
+    if(!x.win)btns.push({x:24,y,w:312,h:38,cb:()=>watchRaid(x)})});
+  const v=report.find(x=>!x.win);
+  if(v)button(`WATCH ${v.n.toUpperCase()} FALL`,40,470,280,50,()=>watchRaid(v),{bg:C.cream,size:18});
+  button(patched?'PATCHED':'PATCH + REVENGE',40,532,280,58,()=>{mode='patch';sel=null},{primary:true});
+  txt('Tap any KO row to watch it',180,612,12,C.dim,'center','Nunito')}
+function watchRaid(x){watch={n:x.n,k:x.k,rand:rng(x.seed),seen:0};run=newRun(mine);mode='dreplay';banner=null}
+function drawSummary(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  txt('SESSION DONE',180,70,36,C.gold);
+  const rows=[['Trophies',String(trophies>0?'+'+trophies:trophies)],['Coins',`+${coins}`],['Victims overnight',String(victims)],['First result',`${firstResult.toFixed(0)}s`]];
+  rows.forEach(([k,v],i)=>{const y=120+i*46;rr(30,y,300,38,10,C.cream);txt(k,46,y+20,15,C.ink,'left','Nunito');txt(v,314,y+20,20,C.ink,'right')});
+  txt('Tomorrow: daily quest, revenge queue,',180,330,14,C.cream,'center','Nunito');txt('weekly boss gauntlet with your clan.',180,350,14,C.cream,'center','Nunito');
+  button('COPY CHALLENGE LINK',40,390,280,54,async()=>{const s='Beat my gauntlet in under 20s: gauntlet.example/run/demo';try{await navigator.clipboard.writeText(s);say('Copied (sample link)')}catch(e){say(s)}},{bg:C.cream,size:18});
+  button('PLAY AGAIN',40,456,280,58,()=>{mine=clone(MINE);picks=3;raidNo=0;trophies=0;coins=0;mode='title'},{primary:true});
+  txt('Challenge links open straight into the run.',180,540,12,C.dim,'center','Nunito')}
+requestAnimationFrame(frame);
+window.__g={simulate,botValid,MIKA,KAI,MINE,get mode(){return mode}};
+}
+</script>
+</body>
+</html>
