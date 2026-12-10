@@ -37,3 +37,14 @@ A7/R4 ad cap constant 4: MET, but the ad button itself is broken (bug 1). Chest 
 
 ## Verdict
 PASS WITH FIXES. Fix bugs 1 and 2 before sign-off; 3-5 are quick; re-test needs the ad click test, a fast-placer balance run, and the clip chrome check.
+
+## Round 4 (sign-off check)
+Suite: `node tests/run.js` 64/64 PASS.
+1 Chest ad: FIXED. Click on "Double it" opens "Prototype ad", counter 4/4 -> 3/4, no page error (r15.js).
+2 Drop cycle: FIXED. Same instant-placing script as before now deals 18 drops in 62.6 s (was 78 in 57 s); hazards eaten 21 (was 68) (r7.js).
+3 Lock on release: FIXED in Drop Duel (mash then REMATCH requires a fresh press; double-tap rematch OK; pause/quit OK, r16.js). Gauntlet covered by the suite test; not re-mashed by hand.
+4 Clip: FIXED. dropduel ?clip=1 shows only the race (r4_clip_d.png); gauntlet ?clip=1 has no console errors.
+5 Tutorial pill: FIXED, no overlap (r4_tut.png).
+6 Quests copy / lobby labels / untracked last-run / PNG icons: accepted from the diff and suite; I did not re-install-test the PWA (needs a real device).
+Not-fixed items (edit cells 29 px, top2 height, killcam auto-resume): none is a blocker.
+VERDICT: SIGN OFF for this prototype round. Beta sign-off remains gated on the real Android device run (UNTESTED).
