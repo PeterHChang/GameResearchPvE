@@ -29,7 +29,7 @@ const J=window.Juice,R=window.Raider;R.game='g';
 const GX=60,GY=112,CW=80,CH=29,W=360,H=640,LX=[90,180,270],ROWH=80,ROWS=12,START=150,SPEED=165,DT=1/60;
 const END=START+ROWS*ROWH+70;
 const C={bg:'#3b2620',floor:'#ecc48f',floor2:'#e3b57c',ink:'#2b1b17',red:'#e8453c',gold:'#ffcf3f',teal:'#18b3a3',cream:'#fff4e0',stone:'#6b6f7a',brick:'#b5523b',dim:'#a8876f',purple:'#9a7bd5'};
-const RCOL=['#9a7bd5','#ff8a3d','#3dbbe8','#e85d9a','#7ed321','#ffb000','#5c6bff','#00b894'];const raiderCol=n=>RCOL[hash(n)%RCOL.length];
+const RCOL=['#9a7bd5','#ff8a3d','#3dbbe8','#e85d9a','#7ed321','#ffb000','#5c6bff','#00b894'];const raiderCol=n=>{const i=CREW.indexOf(n);return RCOL[(i>=0?i:hash(n))%RCOL.length]};
 const NAMES={s:'SPIKES',w:'WALL',c:'CRUSHER',laser:'LASER',saw:'SAW'};
 const CREW=['Dex','Juno','Rafi','Kai','Bo','Tess','Nia','Oz','Pip','Remy','Sol','Vik','Wren','Yuki','Zed','Lux'];
 const ROAD=[{t:20,k:'laser',label:'LASER'},{t:60,k:'saw',label:'SAW + Cobalt',skin:'skin_cobalt'},{t:160,label:'Plum skin',skin:'skin_plum'},{t:320,label:'Lime skin',skin:'skin_lime'}];
@@ -153,14 +153,14 @@ let mode='boot',run=null,log=[],target=null,lastLog=null,banner=null,flash=0,pau
 let modeAt=0,koShown=0,mine=clone(MINE),picks=3,offers=[],sel=null,report=null,watch=null,patchRow=-1,patched=false,ftue=false,hint=null,nearRow=-1,nearFlag=false,lastRowSeen=-1,victimAnim=0,unlockMsg=null,clipEnd=0;
 function setMode(m){mode=m;modeAt=performance.now();bdrag=null;pendRm=null;validCache={};toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
 function say(msg,ms){toast={msg,until:performance.now()+(ms||1800)}}
-function setPause(v){if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')return;if(v===paused)return;paused=v;holdKeys={};queue=[];if(v)R.log('pause',{m:mode});J.lock(300)}
-J.onPause=()=>{holdKeys={};if(mode==='run')setPause(true);else if(mode==='dreplay'||mode==='replay')paused=true};
+function setPause(v){if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')return;if(v===paused)return;paused=v;holdKeys={};queue=[];R.log(v?'pause':'resume',{m:mode});J.lock(300)}
+J.onPause=()=>{holdKeys={};if(mode==='run')setPause(true);else if((mode==='dreplay'||mode==='replay')&&!paused){paused=true;R.log('pause',{m:mode})}};
 J.onResume=()=>{lastT=performance.now();if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')paused=false};
 R.onOpen=()=>{holdKeys={};down=null};R.onClose=()=>{lastT=performance.now()};
 R.onFastForward=()=>{if(mode==='lobby')enterLobby()};
 
 const POOL=()=>['s','w','c','laser','saw'].filter(unlocked);
-function deal(){offers=[0,1,2].map(()=>{const pl=POOL();return pl[Math.floor(Math.random()*pl.length)]});sel=null}
+function deal(){const pl=POOL().slice();for(let i=pl.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pl[i],pl[j]]=[pl[j],pl[i]]}offers=[0,1,2].map(i=>pl[i%pl.length]);sel=null}
 function startRaid(t){target=t;run=newRun(t.grid);log=[];queue=[];paused=false;nearRow=-1;lastRowSeen=-1;J.clearFx();setMode('run');
   if(!firstTap)firstTap=performance.now();J.sfx('go');J.pop('GO!',180,300,C.gold,46);
   R.log('raid_start',{kind:t.kind,target:t.name,opp_type:t.opp,retry:!!t.retry});P().g.raids++;R.save()}
@@ -208,9 +208,9 @@ function buildCell(r,l){
       else{pendRm={r,l,until:now+2500};J.sfx('tick');say('Tap again to remove it')}}
     else if(mode==='patch'&&r!==patchRow)say('Patch goes in the glowing row');
     else if(mode==='patch'||(mode==='build'&&picks>0)||mode==='edit'){say('Drag a trap from the tray onto the grid');R.log('build_hint',{m:mode})}return}
-  const issue=placeIssue(r,l,sel);if(issue){say(issue);R.log('build_reject',{m:mode,k:sel,why:issue.startsWith('Bot')?'bot':issue.startsWith('Trap cap')?'cap':issue.startsWith('Patch')?'patch_row':'taken'});if(issue.startsWith('Bot'))J.sfx('lose');return}
+  const issue=placeIssue(r,l,sel);if(issue){say(issue);tapFlash.bad=true;J.buzz([20,40,20]);R.log('build_reject',{m:mode,k:sel,why:issue.startsWith('Bot')?'bot':issue.startsWith('Trap cap')?'cap':issue.startsWith('Patch')?'patch_row':'taken'});if(issue.startsWith('Bot'))J.sfx('lose');return}
   const g=clone(mine),Rw=g[r];if(sel==='laser'||sel==='saw')Rw.row=sel;else Rw.cells[l]=sel;
-  mine=g;validCache={};pendRm=null;J.sfx('pop');J.buzz(15);R.log('build_place',{m:mode,k:sel,r});
+  mine=g;validCache={};pendRm=null;J.sfx('pop');J.buzz(15);R.log('build_place',{m:mode,k:sel,r,l});
   if(mode==='patch'){patched=true;sel=null;say('Patched. Bot-validated.')}
   else if(mode==='build'){picks--;sel=null;say(picks>0?'Placed. Bot can still clear it.':'All picks used. Open for raids!');if(picks>0)deal();else offers=[]}
   else{saveGrid();say('Placed + saved')}
@@ -355,7 +355,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 function drawReplayPause(skip){btns=[];ctx.fillStyle='#2b1b17d9';ctx.fillRect(0,0,W,H);txt('PAUSED',180,200,46,C.gold);
-  button('RESUME',60,270,240,60,()=>{paused=false;J.lock(200)},{primary:true,size:24,always:true});button('SKIP',60,346,240,52,skip,{bg:C.cream,size:18,always:true})}
+  button('RESUME',60,270,240,60,()=>{paused=false;J.lock(200);R.log('resume',{m:mode})},{primary:true,size:24,always:true});button('SKIP',60,346,240,52,()=>{R.log('replay_skip',{m:mode,from:'pause'});skip()},{bg:C.cream,size:18,always:true})}
 function drawPause(){ctx.fillStyle='#2b1b17d9';ctx.fillRect(0,0,W,H);txt('PAUSED',180,200,46,C.gold);
   button('RESUME',60,270,240,60,()=>setPause(false),{primary:true,size:24,always:true});
   button(target.kind==='training'?'QUIT (no trophies lost)':'QUIT (counts as a fail)',60,346,240,52,()=>{paused=false;run.done=true;run.win=false;run.killer='quit';finishRaid()},{bg:C.cream,size:17,always:true})}
@@ -402,12 +402,12 @@ function drawBuild(now){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
 function cellRect(r,l,full){const y=GY+(ROWS-1-r)*CH;return full?{x:GX,y,w:CW*3,h:CH}:{x:GX+CW*l,y,w:CW,h:CH}}
 function drawBuildOverlay(now){
   if(pendRm&&now<pendRm.until){const row=mine[pendRm.r];if(row.row||row.cells[pendRm.l]){const c=cellRect(pendRm.r,pendRm.l,!!row.row);ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.strokeRect(c.x+1.5,c.y+1.5,c.w-3,c.h-3);ctx.setLineDash([]);txt('✕',c.x+c.w-9,c.y+9,12,C.red)}}
-  if(tapFlash&&now<tapFlash.until&&!bdrag){const c=cellRect(tapFlash.r,tapFlash.l,false);ctx.fillStyle='#ffffff40';ctx.fillRect(c.x,c.y,c.w,c.h)}
+  if(tapFlash&&now<tapFlash.until&&!bdrag){const c=cellRect(tapFlash.r,tapFlash.l,false);ctx.fillStyle=tapFlash.bad?'#e8453c88':'#ffffff40';ctx.fillRect(c.x,c.y,c.w,c.h)}
   if(bdrag&&bdrag.moved){const k=bdrag.k,c=cellAt(bdrag.x,bdrag.y-DRAG_OFF);
     if(c){const full=k==='laser'||k==='saw',rc=cellRect(c.r,c.l,full),bad=placeIssue(c.r,c.l,k);ctx.fillStyle=bad?'#e8453c66':'#18b3a366';ctx.fillRect(rc.x,rc.y,rc.w,rc.h);ctx.strokeStyle=bad?C.red:C.teal;ctx.lineWidth=3;ctx.strokeRect(rc.x+1.5,rc.y+1.5,rc.w-3,rc.h-3);
       ctx.globalAlpha=0.75;if(full)drawRowTrap(k,rc.y+CH/2,0,c.r,true,GX+6,CW*3-12);else drawTrap(k,rc.x+CW/2,rc.y+CH/2,0,c.r,c.l,true);ctx.globalAlpha=1}
     ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(bdrag.x,bdrag.y);ctx.lineTo(bdrag.x,bdrag.y-DRAG_OFF+12);ctx.stroke();ctx.setLineDash([]);
-    rr(bdrag.x-26,bdrag.y-DRAG_OFF-22,52,44,10,C.gold,C.ink);if(k==='laser'||k==='saw')drawRowTrap(k,bdrag.y-DRAG_OFF,0,0,true,bdrag.x-18,36);else drawTrap(k,bdrag.x,bdrag.y-DRAG_OFF,0,0,0,true)}}
+    ctx.globalAlpha=c?0.4:1;rr(bdrag.x-26,bdrag.y-DRAG_OFF-22,52,44,10,C.gold,C.ink);if(k==='laser'||k==='saw')drawRowTrap(k,bdrag.y-DRAG_OFF,0,0,true,bdrag.x-18,36);else drawTrap(k,bdrag.x,bdrag.y-DRAG_OFF,0,0,0,true);ctx.globalAlpha=1}}
 function drawDefense(now){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const rep=report;if(!(rep.first&&ftue))homeBtn();
   txt(rep.first?'FIRST NIGHT':'DEFENSE REPORT',180,38,30,C.gold);
   txt(rep.first?'6 simulated raiders ran your gauntlet':`${rep.raiders.length} simulated raiders · ${rep.hours}h while you were away`,180,66,12,C.dim,'center','Nunito');
@@ -504,7 +504,7 @@ function boot(){R.touchStreak();R.consentOnce();R.log('session_start',{clip:CLIP
   if(P().g.openAt)enterLobby();else setMode('title')}
 boot();
 requestAnimationFrame(frame);
-window.__g={cellRect,placeIssue,DRAG_OFF,get trayRects(){return trayRects},get bdrag(){return bdrag},simulate,botValid,encode,decode,genGrid,MIKA,KAI,MINE,get mode(){return mode},get run(){return run},get paused(){return paused},get picks(){return picks},get offers(){return offers},get mine(){return mine},get report(){return report},get patchRow(){return patchRow},get target(){return target},get result(){return result},get btns(){return btns},
+window.__g={deal,POOL,raiderCol,cellRect,placeIssue,DRAG_OFF,get trayRects(){return trayRects},get bdrag(){return bdrag},simulate,botValid,encode,decode,genGrid,MIKA,KAI,MINE,get mode(){return mode},get run(){return run},get paused(){return paused},get picks(){return picks},get offers(){return offers},get mine(){return mine},get report(){return report},get patchRow(){return patchRow},get target(){return target},get result(){return result},get btns(){return btns},
   set mine(g){mine=g},setMode,findPatchRow,enterLobby,raidSample,raidDaily,linkFor,timedReport,nextReportIn};
 }
 </script>

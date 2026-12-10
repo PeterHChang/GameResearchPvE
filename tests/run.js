@@ -67,12 +67,16 @@ const FRESH="try{localStorage.clear()}catch(e){}";
     const t2=await pg.evaluate(()=>__g.trayRects[0]);if(t2){const m=await pg.evaluate(()=>JSON.stringify(__g.mine));await tap(pg,t2.x+t2.w/2,t2.y+t2.h/2);eq(await pg.evaluate(()=>JSON.stringify(__g.mine)),m,'tray tap placed a trap')}
     const ev=await pg.evaluate(()=>Raider.getLog().map(e=>e.ev||e.e||e.name||e.type));ok(ev.includes('build_place'),'build_place not logged: '+ev.slice(-8));
     eq(pg.errs,[]);await close(pg)});
+  await test('round5: tray deals three different traps; first-night raiders have six colours',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
+    await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForTimeout(400);
+    const dup=await pg.evaluate(()=>{let bad=0;for(let i=0;i<200;i++){__g.deal();if(new Set(__g.offers).size<Math.min(3,__g.POOL().length))bad++}return bad});eq(dup,0,'duplicate offers in a deal');
+    const cols=await pg.evaluate(()=>new Set(['Dex','Juno','Rafi','Kai','Bo','Tess'].map(__g.raiderCol)).size);eq(cols,6,'first-night colours');eq(pg.errs,[]);await close(pg)});
   await test('polish: killcam stays paused after the tab returns, RESUME continues',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await tapPrimary(pg);await pg.waitForTimeout(400);
     await pg.waitForFunction(()=>__g.mode==='defense'&&__g.btns.some(b=>b.cb&&String(b.cb).includes('watchRaid')),null,{timeout:5000});await pg.evaluate(()=>__g.btns.find(b=>b.cb&&String(b.cb).includes('watchRaid')).cb());await pg.waitForTimeout(200);eq(await pg.evaluate(()=>__g.mode),'dreplay');
     await pg.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))});
     const t1=await pg.evaluate(()=>__g.run.tick);await pg.waitForTimeout(400);eq(await pg.evaluate(()=>[__g.paused,__g.run.tick]),[true,t1],'killcam resumed by itself');
-    await tapPrimary(pg);await pg.waitForTimeout(300);ok(await pg.evaluate(()=>!__g.paused&&__g.run.tick>0),'RESUME did not continue');await close(pg)});
+    await tapPrimary(pg);await pg.waitForTimeout(300);ok(await pg.evaluate(()=>!__g.paused&&__g.run.tick>0),'RESUME did not continue');const ev=await pg.evaluate(()=>Raider.getLog().map(e=>e.ev));ok(ev.includes('pause')&&ev.includes('resume'),'pause/resume not logged');await close(pg)});
   await test('B3 double tap within 60 ms on OPEN FOR RAIDS does not skip the defense report',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForTimeout(400);
     const b=await primaryXY(pg);await tap(pg,b.x,b.y,60);await tap(pg,b.x,b.y,60);await tap(pg,180,520,60);eq(await pg.evaluate(()=>__g.mode),'defense');await close(pg)});
