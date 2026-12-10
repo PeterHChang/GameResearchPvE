@@ -40,7 +40,7 @@ The real-Android device run is still **untested**. It is the gate before any bet
 
 ## Tests
 
-69 Playwright checks (`npm test`). Round 5 added:
+68 Playwright checks (`npm test`). Round 5 added:
 - the strict drag test
 - the killcam pause/resume test with its events
 - the deal and colour test
