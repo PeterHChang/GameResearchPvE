@@ -5,6 +5,8 @@
    Fair Play Promise: money only buys looks. Nothing here sells power, retries, slots, rerolls or streak saves. */
 (function(){
   'use strict';
+  // STORE_BUILD: set true for any Play/App Store build. It removes the fake-door shop/pass prices (store policy).
+  const STORE_BUILD=false;
   const KEY='raider.v1',LOGKEY='raider.log.v1',BUILD='proto-3',LOGMAX=800;
   let mem={},memOnly=false,p=null;
   const store={get(k){if(memOnly)return k in mem?mem[k]:null;try{return localStorage.getItem(k)}catch(e){memOnly=true;return k in mem?mem[k]:null}},
@@ -111,7 +113,7 @@
   addEventListener('keydown',e=>{if(ovEl&&e.key==='Escape'){e.preventDefault();close()}},true);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  function openShop(src){log('shop_open',{src});const m=today().slice(0,7);if(p.gemsMonth.m!==m)p.gemsMonth={m,got:0};
+  function openShop(src){log('shop_open',{src});if(STORE_BUILD){sheet(`<h2>Shop</h2><p class="rz-note">Cosmetics are coming soon. Money will only ever buy looks.</p>`);return}const m=today().slice(0,7);if(p.gemsMonth.m!==m)p.gemsMonth={m,got:0};
     const tile=s=>`<div class="rz-row"><div class="rz-grow"><b>${esc(s.name)}${s.perDay?`<span class="rz-pill">${s.perDay}</span>`:''}</b>${s.desc?`<small>${esc(s.desc)}</small>`:''}</div><button class="rz-btn" data-sku="${s.id}">${esc(s.price)}</button></div>`;
     sheet(`<h2>Shop</h2><p class="rz-note"><b>Preview only. Nothing is sold or charged in this prototype.</b> Tapping a price counts interest anonymously. Money only buys looks: never power, retries, slots or rerolls.</p>
       <div class="rz-row"><div class="rz-grow"><b>Gems ${p.gems}</b><small>Free gems this month ${p.gemsMonth.got}/${GEM_CAP} (earned by playing)</small><div class="rz-bar"><i style="width:${Math.min(100,p.gemsMonth.got/GEM_CAP*100)}%"></i></div></div></div>
@@ -122,7 +124,7 @@
       el.querySelectorAll('[data-sku]').forEach(b=>b.onclick=()=>{const s=SKUS.find(x=>x.id===b.dataset.sku);log('sku_tap',{sku:s.id,price:s.price,src,session_index:session.index});fakeDoor(s,src)})})}
   function fakeDoor(s,src){sheet(`<h2>${esc(s.name)}</h2><p class="rz-note">${esc(s.desc||'')}</p><div class="rz-row"><div class="rz-grow"><b>Prototype: no purchase, nothing charged.</b><small>Your tap was counted as interest at ${esc(s.price)}. Thanks, that helps decide what gets made.</small></div></div><button class="rz-btn" data-back style="width:100%">Back to shop</button>`,
     el=>el.querySelector('[data-back]').onclick=()=>openShop(src))}
-  function openPass(src){log('pass_open',{src});const lvl=Math.min(30,p.level);
+  function openPass(src){log('pass_open',{src});if(STORE_BUILD){sheet(`<h2>Raider Pass</h2><p class="rz-note">Season pass coming soon. Cosmetic only, no tier skips.</p>`);return}const lvl=Math.min(30,p.level);
     const tiers=[[1,'100 coins','Trail: Sparks'],[3,'20 gems','Runner: Ember'],[5,'Trap paint: Rust','KO-cam frame: Comic'],[8,'150 coins','Runner: Neon'],[10,'Emote: Shrug','300 gems back']];
     sheet(`<h2>Raider Pass <span class="rz-pill">season 1</span></h2><p class="rz-note">Free lane for everyone; premium lane is cosmetic only. <b>No tier skips are sold.</b> Preview only, nothing is sold here.</p>
       ${tiers.map(([t,f,pr])=>`<div class="rz-row"><b style="width:44px">T${t}</b><div class="rz-grow"><small>FREE</small><b>${f}</b></div><div class="rz-grow"><small>PREMIUM</small><b>${pr}</b></div>${lvl>=t?'<span class="rz-pill">reached</span>':''}</div>`).join('')}
@@ -176,6 +178,6 @@
   const R={get p(){return p},save,log,flush,session,day_index,today,now,touchStreak,claimStreak,STREAK,addGems,addXP,xpNext,quests,progress,claimQuest,questBadge,adsLeft,AD_CAP,
     SKUS,FREE_SKINS,skinColor,openShop,openPass,openQuests,openSettings,shareSheet,consentOnce,close,fastForward,setting:k=>p.settings[k],open:false,game:null,onClose:null,onFastForward:null,
     randomName:()=>ADJ[Math.floor(Math.random()*ADJ.length)]+' '+NOUN[Math.floor(Math.random()*NOUN.length)],ADJ,NOUN,
-    getLog:()=>logBuf.slice(),useAd(){if(adsLeft()<=0)return false;p.adsToday.n++;save();return true},onOpen:null,cleanRef,cleanCollect,dayNum};
+    getLog:()=>logBuf.slice(),useAd(){if(adsLeft()<=0)return false;p.adsToday.n++;save();return true},onOpen:null,STORE_BUILD,cleanRef,cleanCollect,dayNum};
   window.Raider=R;save();
 })();

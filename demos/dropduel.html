@@ -249,7 +249,7 @@ function drawClip(now,dt){clip.t+=dt*(now<slowUntil?0.45:1);
 function boot(){R.touchStreak();R.consentOnce();R.log('session_start',{clip:CLIP,link:location.hash.startsWith('#f-')});
   if(CLIP){startClip();return}
   const m=location.hash.match(/^#f-([a-z0-9]{1,12})-r-([a-z0-9]{1,16})$/);
-  if(location.hash.startsWith('#f-')){R.log('link_open',{ok:!!m,ref:m?m[2]:null});if(m&&m[2]!==P().uid){const nm=m[1].charAt(0).toUpperCase()+m[1].slice(1);linkInfo={name:nm,ref:m[2],skill:(hash(m[2])%1000)/1000};rival=pickRival();setMode('pre');return}}
+  if(location.hash.startsWith('#f-')){R.log('link_open',{ok:!!m,ref:m?m[2]:null,link_id:m?hash(m[1]+m[2]).toString(36):null,self:!!m&&m[2]===P().uid});if(m&&m[2]!==P().uid){const nm=m[1].charAt(0).toUpperCase()+m[1].slice(1);linkInfo={name:nm,ref:m[2],skill:(hash(m[2])%1000)/1000};rival=pickRival();setMode('pre');return}}
   setMode('title')}
 boot();requestAnimationFrame(frame);
 window.__d={get mode(){return mode},get stats(){return stats},get offer(){return offer},send:(i,how)=>{if(offer)send(offer.list[i],how,trayX(i),TRAY)},get racers(){return racers},get items(){return items},get flyers(){return flyers},get later(){return later},get time(){return time},get rival(){return rival},get btns(){return btns},get paused(){return paused},dodge,

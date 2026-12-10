@@ -475,7 +475,7 @@ let linkTarget=null;
 function boot(){R.touchStreak();R.consentOnce();R.log('session_start',{clip:CLIP,link:location.hash.startsWith('#c-')});
   if(CLIP){startClip();return}
   const m=location.hash.match(/^#c-([a-z0-9]{26})-r-([a-z0-9]{1,16})$/);
-  if(location.hash.startsWith('#c-')){const d=m&&decode(m[1]);R.log('link_open',{ok:!!d,ref:m?m[2]:null});
+  if(location.hash.startsWith('#c-')){const d=m&&decode(m[1]);R.log('link_open',{ok:!!d,ref:m?m[2]:null,link_id:m?hash(m[1]+m[2]).toString(36):null,self:!!m&&m[2]===P().uid});
     if(d){linkTarget={...d,code:m[1],ref:m[2]};setMode('linkcard');return}}
   if(P().g.openAt)enterLobby();else setMode('title')}
 boot();

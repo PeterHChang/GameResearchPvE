@@ -101,6 +101,13 @@ const FRESH="try{localStorage.clear()}catch(e){}";
     const e=await pg.evaluate(()=>Raider.getLog()[0]);for(const k of ['uid','sid','si','day','build','sim'])ok(k in e,'missing '+k);eq(await pg.evaluate(()=>Raider.p.referrer_uid),null,'unclamped ref stored');await close(pg)});
   await test('A2 ?collect= only accepts https/localhost and asks consent once',async()=>{let pg=await page('gauntlet.html',{init:FRESH,suffix:'?collect=http://evil.example/x'});eq(await pg.evaluate(()=>Raider.session.collect),null);eq(await pg.evaluate(()=>Raider.open),false);await close(pg);
     pg=await page('gauntlet.html',{init:FRESH,suffix:'?collect=https://beta.example/c'});eq(await pg.evaluate(()=>Raider.open),true,'consent sheet');ok((await pg.textContent('.rz-sh')).includes('beta.example'));await close(pg)});
+  await test('A2 ?collect= beacon delivers events end to end after consent',async()=>{const ctx=await browser.newContext({viewport:{width:360,height:640}});await ctx.route(/fonts/,r=>r.abort());const got=[];
+    await ctx.route('https://beta.example/c',async r=>{got.push(r.request().postData());await r.fulfill({status:204,body:''})});await ctx.addInitScript(FRESH);const pg=await ctx.newPage();
+    await pg.goto(base+'gauntlet.html?collect=https://beta.example/c');await pg.waitForTimeout(300);await pg.click('[data-y]');
+    await pg.evaluate(()=>{for(let i=0;i<10;i++)Raider.log('probe',{i})});await pg.waitForTimeout(500);ok(got.length>=1,'no beacon received');
+    const ev=JSON.parse(got[0]);ok(Array.isArray(ev)&&ev.some(e=>e.ev==='probe'&&e.uid),'payload '+got[0].slice(0,80));await ctx.close()});
+  await test('A2 link_open carries link_id and self flag',async()=>{const p0=await page('gauntlet.html',{init:FRESH});const code=await p0.evaluate(()=>__g.encode(__g.KAI,[3,4]));await close(p0);
+    const pg=await page('gauntlet.html',{init:FRESH,suffix:`#c-${code}-r-zz9`});const e=await pg.evaluate(()=>Raider.getLog().find(e=>e.ev==='link_open'));ok(e.link_id&&e.self===false,JSON.stringify(e));await close(pg)});
   await test('perf: p95 frame interval ≤ 20 ms during a run at DPR 2.6',async()=>{const pg=await page('gauntlet.html',{init:FRESH,vp:{width:412,height:915},dpr:2.6,touch:true,mobile:true});await tapPrimary(pg);
     const p95=await pg.evaluate(()=>new Promise(r=>{const ts=[];let last=performance.now();const f=n=>{ts.push(n-last);last=n;if(ts.length<120)requestAnimationFrame(f);else{ts.sort((a,b)=>a-b);r(ts[Math.floor(ts.length*0.95)])}};requestAnimationFrame(f)}));ok(p95<=20,'p95 '+p95.toFixed(1));await close(pg)});
 
