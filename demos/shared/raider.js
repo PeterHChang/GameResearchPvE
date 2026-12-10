@@ -6,10 +6,13 @@
 (function(){
   'use strict';
   const KEY='raider.v1',LOGKEY='raider.log.v1',BUILD='proto-3',LOGMAX=800;
-  let mem={};
-  const store={get(k){try{return localStorage.getItem(k)}catch(e){return k in mem?mem[k]:null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},del(k){try{localStorage.removeItem(k)}catch(e){delete mem[k]}}};
-  const today=(d)=>{d=d||new Date(Date.now()+R_offset());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-  const dayNum=s=>Math.round(new Date(s+'T12:00:00').getTime()/864e5);
+  let mem={},memOnly=false,p=null;
+  const store={get(k){if(memOnly)return k in mem?mem[k]:null;try{return localStorage.getItem(k)}catch(e){memOnly=true;return k in mem?mem[k]:null}},
+    set(k,v){mem[k]=v;if(memOnly)return;try{localStorage.setItem(k,v)}catch(e){memOnly=true}},
+    del(k){delete mem[k];if(memOnly)return;try{localStorage.removeItem(k)}catch(e){memOnly=true}}};
+  // All day keys are UTC so friends in different time zones share the same daily layout / quests.
+  const today=(ms)=>new Date(ms==null?Date.now()+R_offset():ms).toISOString().slice(0,10);
+  const dayNum=s=>Math.round(Date.parse(s+'T00:00:00Z')/864e5);
   const uidGen=()=>'r'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
   const ADJ=['Rusty','Sneaky','Molten','Cursed','Golden','Grumpy','Turbo','Spooky','Wobbly','Savage','Velvet','Haunted'];
   const NOUN=['Crypt','Corridor','Gauntlet','Vault','Maze','Tomb','Alley','Furnace','Labyrinth','Pit','Temple','Hall'];
@@ -21,25 +24,28 @@
     g:{trophies:0,peak:0,victims:0,raids:0,clears:0,gauntletName:null,lastReport:null,openAt:null,revenge:[],firstFail:{},clearsToday:{d:null,n:0},tut:0,daily:{}},
     d:{trophies:0,peak:0,matches:0,wins:0,h2h:{},streak:0,best:0,tut:0,daily:{}}}}
   function load(){try{const s=JSON.parse(store.get(KEY));if(s&&s.v===1){const f=fresh();for(const k in f)if(!(k in s))s[k]=f[k];for(const k of ['g','d','settings','equipped'])for(const kk in f[k])if(!(kk in s[k]))s[k][kk]=f[k][kk];return s}}catch(e){}return fresh()}
-  let p=load();
-  function R_offset(){return p?p.offsetMs||0:0}
+  function R_offset(){return p&&p.offsetMs||0}
+  p=load();
   const now=()=>Date.now()+(p.offsetMs||0);
   function save(){store.set(KEY,JSON.stringify(p))}
 
   // ---------- session / ref / sim ----------
   const qs=new URLSearchParams(location.search),hash=location.hash.slice(1);
-  const session={id:Math.random().toString(36).slice(2,10),index:0,sim:0,start:Date.now(),ref:qs.get('ref')||(hash.match(/(?:^|-)r-([a-z0-9]+)/)||[])[1]||null,collect:qs.get('collect')};
+  const cleanRef=v=>(v&&/^[a-z0-9]{1,16}$/.test(v))?v:null;
+  const cleanCollect=v=>{try{const u=new URL(v);return(u.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(u.hostname))?u.href:null}catch(e){return null}};
+  const session={id:Math.random().toString(36).slice(2,10),index:0,sim:p.offsetMs?1:0,start:Date.now(),ref:cleanRef(qs.get('ref'))||cleanRef((hash.match(/(?:^|-)r-([a-z0-9]+)$/)||[])[1]),collect:cleanCollect(qs.get('collect'))};
   p.sessions++;session.index=p.sessions;if(session.ref&&!p.referrer_uid&&session.ref!==p.uid)p.referrer_uid=session.ref;
   const day_index=()=>dayNum(today())-dayNum(p.first_seen_date);
 
   // ---------- analytics ----------
   let logBuf=[];try{logBuf=JSON.parse(store.get(LOGKEY))||[]}catch(e){logBuf=[]}
-  let beaconQ=[];
+  let beaconQ=[],logT=0,wiped=false;
+  function persistLog(){logT=0;if(!wiped)store.set(LOGKEY,JSON.stringify(logBuf))}
   function log(ev,props){const e=Object.assign({ev,ts:Date.now(),uid:p.uid,sid:session.id,si:session.index,day:day_index(),build:BUILD,ref:p.referrer_uid,sim:session.sim,game:R.game||null},props||{});
-    logBuf.push(e);if(logBuf.length>LOGMAX)logBuf=logBuf.slice(-LOGMAX);store.set(LOGKEY,JSON.stringify(logBuf));
+    logBuf.push(e);if(logBuf.length>LOGMAX)logBuf=logBuf.slice(-LOGMAX);if(!logT)logT=setTimeout(persistLog,400);
     if(session.collect&&p.collectOk){beaconQ.push(e);if(beaconQ.length>=10)flush()}}
   function flush(){if(!beaconQ.length||!session.collect)return;try{navigator.sendBeacon&&navigator.sendBeacon(session.collect,JSON.stringify(beaconQ))}catch(e){}beaconQ=[]}
-  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();log('session_pause',{len_s:Math.round((Date.now()-session.start)/1000)})}});
+  addEventListener('pagehide',()=>{persistLog();flush()});document.addEventListener('visibilitychange',()=>{if(document.hidden){persistLog();flush();log('session_pause',{len_s:Math.round((Date.now()-session.start)/1000)})}});
 
   // ---------- streak (7-day loop, never restorable for money) ----------
   const STREAK=[{c:50},{c:80},{g:5},{c:120},{c:150},{g:10},{c:300,box:true}];
@@ -97,10 +103,12 @@
 @keyframes rzf{from{opacity:0}}@keyframes rzu{from{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){.rz-ov,.rz-sh{animation:none}}`;
   function injectCSS(){if(document.getElementById('rz-css'))return;const s=document.createElement('style');s.id='rz-css';s.textContent=css;document.head.appendChild(s)}
   let ovEl=null;
-  function sheet(html,onMount){injectCSS();close();ovEl=document.createElement('div');ovEl.className='rz-ov';ovEl.innerHTML=`<div class="rz-sh" role="dialog" aria-modal="true"><button class="rz-btn alt rz-close" data-x aria-label="Close">✕</button>${html}</div>`;
-    ovEl.addEventListener('pointerdown',e=>{if(e.target===ovEl)close()});ovEl.querySelector('[data-x]').onclick=close;document.body.appendChild(ovEl);R.open=true;if(onMount)onMount(ovEl);
+  function sheet(html,onMount){injectCSS();const nested=!!ovEl;if(ovEl)ovEl.remove();ovEl=document.createElement('div');ovEl.className='rz-ov';ovEl.innerHTML=`<div class="rz-sh" role="dialog" aria-modal="true"><button class="rz-btn alt rz-close" data-x aria-label="Close">✕</button>${html}</div>`;
+    ovEl.addEventListener('click',e=>{if(e.target===ovEl)close()});ovEl.querySelector('[data-x]').onclick=close;document.body.appendChild(ovEl);R.open=true;if(!nested&&R.onOpen)try{R.onOpen()}catch(e){}if(onMount)onMount(ovEl);
+    const f=ovEl.querySelector('.rz-sh button:not([disabled]):not([data-x])')||ovEl.querySelector('[data-x]');try{f.focus({preventScroll:true})}catch(e){}
     ovEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{try{Juice&&Juice.sfx('tap')}catch(e){}}))}
   function close(){if(ovEl){ovEl.remove();ovEl=null;R.open=false;try{window.Juice&&Juice.lock(250)}catch(e){};if(R.onClose)try{R.onClose()}catch(e){}}}
+  addEventListener('keydown',e=>{if(ovEl&&e.key==='Escape'){e.preventDefault();close()}},true);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function openShop(src){log('shop_open',{src});const m=today().slice(0,7);if(p.gemsMonth.m!==m)p.gemsMonth={m,got:0};
@@ -114,7 +122,7 @@
       el.querySelectorAll('[data-sku]').forEach(b=>b.onclick=()=>{const s=SKUS.find(x=>x.id===b.dataset.sku);log('sku_tap',{sku:s.id,price:s.price,src,session_index:session.index});fakeDoor(s,src)})})}
   function fakeDoor(s,src){sheet(`<h2>${esc(s.name)}</h2><p class="rz-note">${esc(s.desc||'')}</p><div class="rz-row"><div class="rz-grow"><b>Prototype: no purchase, nothing charged.</b><small>Your tap was counted as interest at ${esc(s.price)}. Thanks, that helps decide what gets made.</small></div></div><button class="rz-btn" data-back style="width:100%">Back to shop</button>`,
     el=>el.querySelector('[data-back]').onclick=()=>openShop(src))}
-  function openPass(src){log('pass_open',{src});const lvl=Math.min(30,Math.floor((p.xp+(p.level-1)*100)/100)+1);
+  function openPass(src){log('pass_open',{src});const lvl=Math.min(30,p.level);
     const tiers=[[1,'100 coins','Trail: Sparks'],[3,'20 gems','Runner: Ember'],[5,'Trap paint: Rust','KO-cam frame: Comic'],[8,'150 coins','Runner: Neon'],[10,'Emote: Shrug','300 gems back']];
     sheet(`<h2>Raider Pass <span class="rz-pill">season 1</span></h2><p class="rz-note">Free lane for everyone; premium lane is cosmetic only. <b>No tier skips are sold.</b> Preview only, nothing is sold here.</p>
       ${tiers.map(([t,f,pr])=>`<div class="rz-row"><b style="width:44px">T${t}</b><div class="rz-grow"><small>FREE</small><b>${f}</b></div><div class="rz-grow"><small>PREMIUM</small><b>${pr}</b></div>${lvl>=t?'<span class="rz-pill">reached</span>':''}</div>`).join('')}
@@ -123,10 +131,21 @@
   function openQuests(game,onChange){const list=quests(game);const st=STREAK.map((r,i)=>`<div style="flex:1;text-align:center;padding:6px 0;border-radius:10px;border:2px solid #2b1b17;background:${i<p.streak.n?'#ffcf3f':'#fff'};font-size:11px;font-weight:900">D${i+1}<br>${r.c?r.c+'c':r.g+'💎'}</div>`).join('');
     sheet(`<h2>Today</h2><p class="rz-note">Quests reset at midnight. Missing a day only resets the streak; it can never be bought back.</p>
       <h3>Streak · day ${p.streak.n}/7</h3><div style="display:flex;gap:4px">${st}</div>
-      <button class="rz-btn" data-streak style="width:100%;margin-top:8px" ${p.streak.claimed===today()?'disabled':''}>${p.streak.claimed===today()?'Claimed today · back tomorrow':'Claim day '+p.streak.n}</button>
+      <button class="rz-btn" data-streak style="width:100%;margin-top:8px" ${p.streak.claimed===today()?'disabled':''}>${p.streak.claimed===today()?'Chest opened · next one tomorrow':'Open daily chest · day '+p.streak.n}</button>
       <h3>Quests</h3>${list.map(q=>`<div class="rz-row"><div class="rz-grow"><b>${esc(q.t)}</b><small>${q.have}/${q.n} · +${q.c} coins</small><div class="rz-bar"><i style="width:${q.have/q.n*100}%"></i></div></div><button class="rz-btn ${q.done&&!q.claimed?'':'alt'}" data-q="${q.id}" ${q.done&&!q.claimed?'':'disabled'}>${q.claimed?'✓':'Claim'}</button></div>`).join('')}`,
-      el=>{el.querySelector('[data-streak]').onclick=()=>{const r=claimStreak();if(r){try{Juice.sfx('coin');Juice.buzz(30)}catch(e){}}openQuests(game,onChange);onChange&&onChange()};
+      el=>{el.querySelector('[data-streak]').onclick=()=>{const r=claimStreak();if(r){try{Juice.sfx('unlock');Juice.buzz(30)}catch(e){}chestResult(r,game,onChange)}else openQuests(game,onChange);onChange&&onChange()};
         el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(claimQuest(game,b.dataset.q)){try{Juice.sfx('coin');Juice.buzz(30)}catch(e){}}openQuests(game,onChange);onChange&&onChange()})})}
+  // Daily chest: the ONLY rewarded-ad placement in the prototype (PvE, opened from the lobby, never after a raid/duel result).
+  function chestResult(r,game,onChange){const base=r.c?r.c+' coins':r.g+' gems',left=adsLeft();
+    if(left>0&&!p.noAds)log('ad_prompt_shown',{place:'daily_chest',left});
+    sheet(`<h2>Daily chest</h2><div class="rz-row"><div class="rz-grow"><b>+${esc(base)}</b><small>Day ${p.streak.n} of 7. Already added to your wallet.</small></div></div>
+      ${left>0?`<button class="rz-btn" data-ad style="width:100%">Double it · watch a prototype ad (${left}/${AD_CAP} left today)</button>`:'<p class="rz-note">Ad doubles used up for today.</p>'}
+      <button class="rz-btn alt" data-skip style="width:100%;margin-top:8px">Keep ${esc(base)}</button>`,
+      el=>{const ad=el.querySelector('[data-ad]');if(ad)ad.onclick=()=>{if(!useAd())return;log('ad_watch',{place:'daily_chest'});let n=3;
+          sheet(`<h2>Prototype ad</h2><p class="rz-note">A real rewarded video would play here. Nothing is shown or tracked by an ad network in this prototype.</p><div class="rz-row" style="justify-content:center"><b data-n style="font:400 40px 'Lilita One',sans-serif">3</b></div>`,el2=>{
+            const iv=setInterval(()=>{n--;const t=el2.querySelector('[data-n]');if(t)t.textContent=n;if(n<=0){clearInterval(iv);if(r.c)p.coins+=r.c;if(r.g)addGems(r.g,'chest_ad');save();log('ad_reward',{place:'daily_chest'});try{Juice.sfx('coin')}catch(e){}
+              sheet(`<h2>Doubled!</h2><div class="rz-row"><div class="rz-grow"><b>+${esc(base)} more</b></div></div><button class="rz-btn" data-ok style="width:100%">Nice</button>`,el3=>el3.querySelector('[data-ok]').onclick=()=>{openQuests(game,onChange);onChange&&onChange()})}},1000)})};
+        el.querySelector('[data-skip]').onclick=()=>{log('ad_skip',{place:'daily_chest'});openQuests(game,onChange);onChange&&onChange()}})}
   function openSettings(extra){const tog=(k,l)=>`<div class="rz-tog"><span>${l}</span><button class="rz-btn ${p.settings[k]?'':'alt'}" data-t="${k}">${p.settings[k]?'ON':'OFF'}</button></div>`;
     sheet(`<h2>Settings</h2>${tog('sound','Sound')}${tog('haptics','Vibration (Android)')}
       <h3>Fair Play Promise</h3><p class="rz-note">Money only buys looks. You can never pay for power, extra retries, extra slots, rerolls, tier skips or streak saves. Every gauntlet is cleared by a bot before anyone can raid it. Bots and ghosts are always labelled.</p>
@@ -135,25 +154,28 @@
       <button class="rz-btn alt" data-copy style="width:100%">Copy event log (${logBuf.length})</button><textarea class="rz-sel" data-out rows="3" readonly style="display:none;margin-top:8px"></textarea>
       ${session.collect?`<button class="rz-btn alt" data-collect style="width:100%;margin-top:8px">${p.collectOk?'Stop sending playtest data':'Allow sending playtest data'}</button>`:''}
       <h3>Test tools</h3><p class="rz-note">For playtesters. Fast-forward marks this session as simulated (sim=1) so it is excluded from retention numbers.</p>
-      <button class="rz-btn alt" data-ff style="width:100%">Fast-forward +8 hours</button>
+      <button class="rz-btn alt" data-ff style="width:100%">Fast-forward +8 hours</button>${p.offsetMs?'<button class="rz-btn alt" data-clr style="width:100%;margin-top:8px">Clear test clock</button>':''}
       <button class="rz-btn alt" data-reset style="width:100%;margin-top:8px">Reset profile</button>${extra||''}`,
       el=>{el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{p.settings[b.dataset.t]=!p.settings[b.dataset.t];save();log('setting',{k:b.dataset.t,v:p.settings[b.dataset.t]});openSettings(extra)});
         el.querySelector('[data-copy]').onclick=async()=>{const s=JSON.stringify(logBuf);const out=el.querySelector('[data-out]');try{await navigator.clipboard.writeText(s);el.querySelector('[data-copy]').textContent='Copied '+logBuf.length+' events'}catch(e){out.style.display='block';out.value=s;out.focus();out.select()}};
         const c=el.querySelector('[data-collect]');if(c)c.onclick=()=>{p.collectOk=!p.collectOk;save();openSettings(extra)};
-        el.querySelector('[data-ff]').onclick=()=>{fastForward(8);close()};
-        el.querySelector('[data-reset]').onclick=()=>{if(el.querySelector('[data-reset]').dataset.sure){store.del(KEY);store.del(LOGKEY);location.reload()}else{el.querySelector('[data-reset]').dataset.sure=1;el.querySelector('[data-reset]').textContent='Tap again to wipe everything'}}})}
-  function fastForward(h){p.offsetMs=(p.offsetMs||0)+h*3600e3;session.sim=1;save();log('sim_fastforward',{h});if(R.onFastForward)try{R.onFastForward(h)}catch(e){}}
+        el.querySelector('[data-ff]').onclick=()=>{fastForward(8);close()};const clr=el.querySelector('[data-clr]');if(clr)clr.onclick=()=>{p.offsetMs=0;save();location.reload()};
+        el.querySelector('[data-reset]').onclick=()=>{if(el.querySelector('[data-reset]').dataset.sure){wiped=true;clearTimeout(logT);store.del(KEY);store.del(LOGKEY);location.reload()}else{el.querySelector('[data-reset]').dataset.sure=1;el.querySelector('[data-reset]').textContent='Tap again to wipe everything'}}})}
+  function fastForward(h){p.offsetMs=(p.offsetMs||0)+h*3600e3;session.sim=1;save();testBadge();log('sim_fastforward',{h});if(R.onFastForward)try{R.onFastForward(h)}catch(e){}}
   function shareSheet(title,text,url,src){log('share_open',{src});sheet(`<h2>${esc(title)}</h2><p class="rz-note">Send this to a friend. The link opens straight into the game.</p><textarea class="rz-sel" rows="5" readonly>${esc(text+'\n'+url)}</textarea>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="rz-btn" data-copy style="flex:1">Copy</button>${navigator.share?'<button class="rz-btn alt" data-native style="flex:1">Share…</button>':''}</div>`,
       el=>{const ta=el.querySelector('textarea');el.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);el.querySelector('[data-copy]').textContent='Copied!';log('share_copy',{src})}catch(e){ta.focus();ta.select();el.querySelector('[data-copy]').textContent='Select + copy above'}};
         const n=el.querySelector('[data-native]');if(n)n.onclick=()=>{navigator.share({title,text,url}).then(()=>log('share_native',{src})).catch(()=>{})}})}
   function consentOnce(){if(!session.collect||p.collectAsked)return;p.collectAsked=true;save();
-    sheet(`<h2>Playtest build</h2><p class="rz-note">This link is for a playtest. May we send anonymous gameplay events (no name, no contacts, random ID only) to the team? You can change this in Settings.</p><div style="display:flex;gap:8px"><button class="rz-btn" data-y style="flex:1">Allow</button><button class="rz-btn alt" data-n style="flex:1">No thanks</button></div>`,
+    sheet(`<h2>Playtest build</h2><p class="rz-note">This link is for a playtest. May we send anonymous gameplay events to <b>${esc(new URL(session.collect).host)}</b> (no name, no contacts, random ID only) to the team? You can change this in Settings.</p><div style="display:flex;gap:8px"><button class="rz-btn" data-y style="flex:1">Allow</button><button class="rz-btn alt" data-n style="flex:1">No thanks</button></div>`,
       el=>{el.querySelector('[data-y]').onclick=()=>{p.collectOk=true;save();close()};el.querySelector('[data-n]').onclick=()=>{p.collectOk=false;save();close()}})}
 
+  function testBadge(){if(!p.offsetMs)return;let b=document.getElementById('rz-test');if(!b){b=document.createElement('div');b.id='rz-test';b.style.cssText='position:fixed;right:6px;bottom:6px;z-index:40;font:900 11px Nunito,system-ui,sans-serif;background:#c0392b;color:#fff;padding:3px 8px;border-radius:9px;pointer-events:none';document.body.appendChild(b)}
+    b.textContent='TEST CLOCK +'+Math.round(p.offsetMs/36e5)+'h · sim'}
+  if(document.body)testBadge();else addEventListener('DOMContentLoaded',testBadge);
   const R={get p(){return p},save,log,flush,session,day_index,today,now,touchStreak,claimStreak,STREAK,addGems,addXP,xpNext,quests,progress,claimQuest,questBadge,adsLeft,AD_CAP,
     SKUS,FREE_SKINS,skinColor,openShop,openPass,openQuests,openSettings,shareSheet,consentOnce,close,fastForward,setting:k=>p.settings[k],open:false,game:null,onClose:null,onFastForward:null,
     randomName:()=>ADJ[Math.floor(Math.random()*ADJ.length)]+' '+NOUN[Math.floor(Math.random()*NOUN.length)],ADJ,NOUN,
-    getLog:()=>logBuf.slice(),useAd(){if(adsLeft()<=0)return false;p.adsToday.n++;save();return true}};
+    getLog:()=>logBuf.slice(),useAd(){if(adsLeft()<=0)return false;p.adsToday.n++;save();return true},onOpen:null,cleanRef,cleanCollect,dayNum};
   window.Raider=R;save();
 })();

@@ -22,7 +22,7 @@
   let ac=null,master=null;
   function unlock(){if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
     try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();master=ac.createGain();master.gain.value=0.5;master.connect(ac.destination)}catch(e){ac=null}}
-  ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,unlock,{capture:true,passive:true}));
+  ['pointerdown','pointerup','touchend','keydown','click'].forEach(ev=>addEventListener(ev,unlock,{capture:true,passive:true}));
   function tone(o){if(!ac||!setting('sound')||ac.state!=='running')return;const t=ac.currentTime+(o.delay||0);
     const osc=ac.createOscillator(),g=ac.createGain();osc.type=o.type||'square';osc.frequency.setValueAtTime(o.f,t);
     if(o.f2)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2),t+o.d);
@@ -83,7 +83,9 @@
     if(v&&ac&&ac.state==='running')ac.suspend().catch(()=>{});if(!v&&ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
   document.addEventListener('visibilitychange',()=>setPaused(document.hidden));
   addEventListener('blur',()=>setPaused(true));
+  addEventListener('focus',()=>{if(!document.hidden)setPaused(false)});
   addEventListener('pagehide',()=>setPaused(true));
+  addEventListener('pageshow',()=>{if(!document.hidden)setPaused(false)});
 
   Object.assign(J,{sfx,buzz,shake,hitStop,burst,pop,update,preShake,drawFx,clearFx,fx,lock,locked,setPaused,reduced,unlock});
   window.Juice=J;
