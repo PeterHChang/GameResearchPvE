@@ -174,10 +174,10 @@ function drawTrack(tr,r,t){const T=TR[tr];ctx.fillStyle=C.road;ctx.fillRect(T.x0
   if(tr===1&&r.warn>0&&items.some(it=>it.track===1&&it.armed&&ITEMS[it.kind].hz&&it.lane===r.lane)){const lx=lanesX(1)[1-r.lane];txt(r.lane?'◀ TAP':'TAP ▶',lx,RY-4,16,C.red,'center','Lilita One');
     if(D().tut<3)txt('TAP YOUR ROAD TO DODGE',272,RY+48,13,C.red,'center','Nunito',140)}}
 function tracker(){rr(0,0,W,TOP,0,'#22301bee');const x0=62,x1=346,pos=y=>x0+(x1-x0)*Math.min(1,y/GOAL);
-  rr(x0,24,x1-x0,8,4,'#0005');ctx.fillStyle='#fff';for(let i=0;i<6;i++)ctx.fillRect(x1-6,20+i*3,3,3);
-  for(const r of racers){face(pos(r.y),r.t?36:18,TR[r.t].col,r.panic>0||r.stun>0,0.62)}
-  const lead=Math.round((racers[1].y-racers[0].y)/10);txt(lead>=0?`+${lead} m`:`${lead} m`,x1-2,46,11,lead>=0?'#9fd8ff':'#ffb38f','right','Nunito');
-  const far=Math.max(racers[0].y,racers[1].y);if(far>GOAL*0.8)txt('FINAL STRETCH',x0,46,11,C.gold,'left','Nunito');else txt(rival.label,x0,46,10,'#d8e8cc','left','Nunito',200);
+  rr(x0,16,x1-x0,8,4,'#0005');ctx.fillStyle='#fff';for(let i=0;i<5;i++)ctx.fillRect(x1-6,11+i*3,3,3);
+  for(const r of [racers[0],racers[1]]){face(pos(r.y),20,TR[r.t].col,r.panic>0||r.stun>0,r.t?0.58:0.5)}
+  const lead=Math.round((racers[1].y-racers[0].y)/10);txt(lead>=0?`+${lead} m`:`${lead} m`,x1-2,44,11,lead>=0?'#9fd8ff':'#ffb38f','right','Nunito');
+  const far=Math.max(racers[0].y,racers[1].y);if(far>GOAL*0.8)txt('FINAL STRETCH',x0,44,11,C.gold,'left','Nunito');else txt(rival.label,x0,44,10,'#d8e8cc','left','Nunito',220);
   rr(6,4,44,44,12,'#0005');ctx.fillStyle='#fff';ctx.fillRect(20,15,6,22);ctx.fillRect(31,15,6,22);btns.push({x:6,y:4,w:44,h:44,cb:()=>setPause(true),always:true})}
 function drawFinger(t){if(D().tut>=3||!offer||stats.dealt!==1||offer.list.some(c=>c.used==='gift'))return;const c=offer.list.find(c=>c.k==='bomb');if(!c)return;
   const k=(t*0.8)%1,sx=trayX(c.i),sy=TRAY+62,ex=88,ey=300,x=sx+(ex-sx)*k,y=sy+(ey-sy)*k-Math.sin(k*Math.PI)*60;
@@ -216,7 +216,7 @@ function drawHome(now){const t=now/1000,d=D();ctx.fillStyle=C.grass;ctx.fillRect
   rr(40,170,120,300,10,C.road);rr(200,170,120,300,10,C.road);
   const k=(t*0.7)%1,x=260+(100-260)*k,y=380+(340-380)*k-Math.sin(k*Math.PI)*140;crate('bomb',x,y,0.9,'#cfe0ff');
   face(100,400,C.orange,k>0.4);face(260,400,C.blue,false);
-  txt('DROP DUEL',180,120,54,C.cream);txt('Keep one. Fling one. Watch them panic.',180,152,14,C.ink,'center','Nunito');
+  txt('DROP DUEL',180,128,50,C.cream);txt('Keep one. Fling one. Watch them panic.',180,158,14,C.ink,'center','Nunito');
   const best=Object.entries(d.h2h).sort((a,b)=>(b[1].w+b[1].l)-(a[1].w+a[1].l))[0];if(best)txt(`Your rivalry: You ${best[1].w} – ${best[1].l} ${best[0]}`,180,490,13,C.ink,'center','Nunito');
   button('DUEL',90,500,180,60,()=>{rival=pickRival();setMode('pre')},{primary:true,size:30,pulse:true});
   const qb=R.questBadge('d'),chest=P().streak.claimed!==R.today();

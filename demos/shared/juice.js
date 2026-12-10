@@ -62,7 +62,7 @@
   function hitStop(sec){fx.stop=Math.max(fx.stop,sec)}
   function burst(x,y,col,n,spd){spd=spd||240;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=spd*(0.4+Math.random()*0.6);
     fx.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:0.5+Math.random()*0.4,max:0.9,col,s:3+Math.random()*4})}}
-  function pop(text,x,y,col,size){fx.pops.push({text,x,y,col:col||'#fff',size:size||22,life:0.9})}
+  function pop(text,x,y,col,size){size=size||22;const half=text.length*size*0.28;x=Math.max(8+half,Math.min(352-half,x));fx.pops.push({text,x,y,col:col||'#fff',size,life:0.9})}
   function update(dt){if(fx.shake>0)fx.shake=Math.max(0,fx.shake-dt*30);if(fx.stop>0)fx.stop-=dt;
     for(const p of fx.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt}fx.parts=fx.parts.filter(p=>p.life>0);
     for(const p of fx.pops){p.y-=40*dt;p.life-=dt}fx.pops=fx.pops.filter(p=>p.life>0)}
