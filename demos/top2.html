@@ -20,7 +20,8 @@ h1{font-size:clamp(30px,4.5vw,46px);margin:0 0 12px}h2{font-size:28px;margin:36p
 p,li{max-width:75ch}
 .top{background:#2b1b17;color:#f6ead8}.top a.back{color:var(--gold);font-weight:900}
 nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px max(5vw,16px);background:var(--panel);border-bottom:2px solid var(--line)}
-nav a{flex:none;font-weight:900;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:16px;background:var(--bg)}
+nav a{flex:none;font-weight:900;color:var(--ink);text-decoration:none;padding:11px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:22px;background:var(--bg)}
+.top a.back{display:inline-block;padding:10px 0;min-height:44px}
 nav a:focus-visible,nav a:hover{outline:2px solid #e8453c}
 @media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
 html{scroll-padding-top:64px}
@@ -33,9 +34,10 @@ td{min-width:7ch}
 code{overflow-wrap:anywhere;background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px}
 pre{overflow-x:auto;background:var(--bg);padding:12px;border-radius:10px}pre code{background:none}
 strong{font-weight:900}
-@media(max-width:600px){table{font-size:13px}}
+@media(max-width:600px){table{font-size:13px;min-width:600px}td{min-width:0}}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6ead8;--panel:#fffaf1;--ink:#2b1b17;--soft:#6d5547;--line:#e6d3bb}}
 </style></head><body>
-<header class="band top"><div class="wrap"><p><a class="back" href="index.html">&larr; Demos hub</a></p>
+<header class="band top"><div class="wrap"><p><a class="back" href="index.html">&larr; Play the games</a> · <a class="back" href="pitch.html">Pitch overview</a></p>
 <h1>Top two: Gauntlet leads, Drop Duel opens the door</h1>
 <p>Picked independently by the investor and player reviewers, expanded into full design documents and revised after their review. All numbers are design values or labelled estimates. Nothing has been measured with players yet.</p></div></header>
 <nav aria-label="Sections"><a href="#direction">The direction</a><a href="#signoff">Sign-off</a><a href="#gauntlet">Gauntlet GDD</a><a href="#drop-duel">Drop Duel GDD</a></nav>

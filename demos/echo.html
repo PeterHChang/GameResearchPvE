@@ -10,14 +10,13 @@
 <style>
 /* VOICE clever, quick, a little eerie. IDEA a dueling floor where yesterday's footsteps still walk.
    PICTURE the arena itself, with ghost copies replaying. COLOUR ink-violet walls, lilac floor, cobalt you, orange rival.
-   TYPE Lilita One titles, Nunito UI. LAYOUT 9:16 stage, HUD strip on top, back link top-left. */
+   TYPE Lilita One titles, Nunito UI. LAYOUT 9:16 stage, HUD strip on top, home button inside the canvas on menus only. */
 html,body{margin:0;height:100%;background:#1d1633;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;display:block;border-radius:14px}
-#back{position:fixed;left:10px;top:10px;z-index:2;font:900 13px Nunito,sans-serif;color:#efeaff;background:#0006;padding:8px 12px;border-radius:20px;text-decoration:none}
 </style>
+<script src="shared/juice.js"></script>
 </head>
 <body>
-<a id="back" href="index.html">&larr; All demos</a>
 <canvas id="c" aria-label="Echo Arena game canvas"></canvas>
 <script>
 {
@@ -50,7 +49,7 @@ function move(u,dx,dy,sp){const r=14;let nx=u.x+dx*sp*DT,ny=u.y+dy*sp*DT;nx=Math
   if(!solid(nx,u.y,r))u.x=nx;if(!solid(u.x,ny,r))u.y=ny}
 function los(a,b){const n=12;for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(solid(x,y,0))return false}return true}
 function input(){let dx=0,dy=0;if(joy&&joy.cur){dx=joy.cur.x-joy.x;dy=joy.cur.y-joy.y;const m=Math.hypot(dx,dy);if(m<6){dx=dy=0}else{const k=Math.min(1,m/38)/m;dx*=k;dy*=k}}
-  if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(keys.ArrowUp||keys.w)dy=-1;if(keys.ArrowDown||keys.s)dy=1;return[dx,dy]}
+  if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(keys.ArrowUp||keys.w)dy=-1;if(keys.ArrowDown||keys.s)dy=1;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}return[dx,dy]}
 function stepGame(){
   tick++;const t=tick*DT;
   for(const u of units){if(!u.alive)continue;
@@ -73,17 +72,24 @@ function stepGame(){
 
 // ---------- input ----------
 function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}}
-cv.addEventListener('pointerdown',e=>{const p=pt(e);e.preventDefault();
-  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){b.cb();return}
+let downP=null;
+cv.addEventListener('pointerdown',e=>{const p=pt(e);e.preventDefault();downP=p;
+  if(mode!=='play'&&mode!=='count'&&mode!=='between')return;
   joy={x:p.x,y:p.y,cur:p,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerup',e=>{const p=pt(e),d=downP;downP=null;if(!d||Math.abs(d.x-p.x)>30||Math.abs(d.y-p.y)>30||Juice.locked())return;
+  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){Juice.sfx('tap');b.cb();return}});
 cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id)joy.cur=pt(e)});
 const up=e=>{if(joy&&e.pointerId===joy.id)joy=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='Enter'){const b=btns.find(b=>b.primary);if(b)b.cb()}if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='Enter'&&!e.repeat&&!Juice.locked()){const b=btns.find(b=>b.primary);if(b)b.cb()}if(e.key.startsWith('Arrow'))e.preventDefault()});
+Juice.onPause=()=>{keys={};joy=null};Juice.onResume=()=>{lastT=performance.now()};
+function setMode(m){mode=m;Juice.lock(m==='final'?500:350)}
 addEventListener('keyup',e=>{keys[e.key]=false});
-function newMatch(){round=0;score=[0,0];paths=[[],[]];stats={dmg:0,echoDmg:0,echoKO:0};startRound()}
+function newMatch(){Juice.lock(350);round=0;score=[0,0];paths=[[],[]];stats={dmg:0,echoDmg:0,echoKO:0};startRound()}
 
 // ---------- drawing ----------
-function txt(s,x,y,size,col,align='center',font='Lilita One'){ctx.font=`${font==='Nunito'?'900 ':''}${size}px "${font}",system-ui,sans-serif`;ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function txt(s,x,y,size,col,align='center',font='Lilita One',maxW){ctx.font=`${font==='Nunito'?'900 ':''}${size}px "${font}",system-ui,sans-serif`;ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline='middle';
+  if(maxW){const w=ctx.measureText(s).width;if(w>maxW)ctx.font=`${font==='Nunito'?'900 ':''}${Math.floor(size*maxW/w)}px "${font}",system-ui,sans-serif`}ctx.fillText(s,x,y)}
+function homeBtn(){rr(6,6,44,44,12,'#0006');ctx.fillStyle='#efeaff';ctx.beginPath();ctx.moveTo(28,15);ctx.lineTo(40,26);ctx.lineTo(36,26);ctx.lineTo(36,38);ctx.lineTo(20,38);ctx.lineTo(20,26);ctx.lineTo(16,26);ctx.closePath();ctx.fill();btns.push({x:6,y:6,w:44,h:44,cb:()=>{location.href='index.html'}})}
 function rr(x,y,w,h,r,f,s){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(f){ctx.fillStyle=f;ctx.fill()}if(s){ctx.strokeStyle=s;ctx.lineWidth=3;ctx.stroke()}}
 function button(l,x,y,w,h,cb,o={}){rr(x,y+4,w,h,14,'#0006');rr(x,y,w,h,14,o.bg||C.gold,C.ink);txt(l,x+w/2,y+h/2+1,o.size||20,C.ink);btns.push({x,y,w,h,cb,primary:o.primary})}
 function chip(s,x,y,bg,col){ctx.font='900 11px Nunito,sans-serif';const w=ctx.measureText(s).width+16;rr(x-w/2,y-10,w,20,10,bg);txt(s,x,y+1,11,col,'center','Nunito')}
@@ -120,26 +126,26 @@ function drawPlay(t){drawArena(t);
   if(joy&&mode==='play'){ctx.strokeStyle='#1d163355';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.x,joy.y,38,0,7);ctx.stroke();ctx.fillStyle='#1d163355';ctx.beginPath();const[dx,dy]=input();ctx.arc(joy.x+dx*38,joy.y+dy*38,14,0,7);ctx.fill()}
 }
 let acc=0,lastT=performance.now();
-function frame(){btns=[];const now=performance.now(),t=now/1000;acc+=Math.min(0.1,(now-lastT)/1000);lastT=now;
+function frame(){btns=[];const now=performance.now(),t=now/1000;if(!Juice.paused)acc+=Math.min(0.1,(now-lastT)/1000);else if(banner)banner.until+=now-lastT;lastT=now;
   if(mode==='title'){ctx.fillStyle=C.ink;ctx.fillRect(0,0,W,H);rr(40,220,280,250,20,C.floor);
     const demo=[[0,1],[1,.55],[2,.28]];demo.forEach(([e,a])=>{const x=120+e*60+Math.sin(t*2-e*0.8)*20;hero({team:0,echo:e,x,y:400-e*40,hp:3,max:3,alive:true,flash:0},t)});
     hero({team:1,echo:0,x:240,y:270,hp:5,max:5,alive:true,flash:0},t);
-    txt('ECHO ARENA',180,110,52,C.gold);txt('Your last round fights beside you.',180,158,16,C.cream,'center','Nunito');
+    homeBtn();txt('ECHO ARENA',180,110,52,C.gold);txt('Your last round fights beside you.',180,158,16,C.cream,'center','Nunito');
     button('DUEL',90,520,180,60,newMatch,{primary:true,size:28});txt('Drag anywhere to move · shots fire on their own',180,606,12,C.dim,'center','Nunito')}
   else if(mode==='count'||mode==='between'){drawPlay(t);acc=0;
-    if(now>banner.until){if(mode==='count')mode='play';else if(round<3)startRound();else mode='final'}}
+    if(now>banner.until){if(mode==='count')mode='play';else if(round<3)startRound();else setMode('final')}}
   else if(mode==='play'){let n=0;while(acc>=DT&&n<6&&mode==='play'){acc-=DT;n++;stepGame()}drawPlay(t)}
   else if(mode==='final'){drawPlay(t);ctx.fillStyle='#1d1633e0';ctx.fillRect(0,0,W,H);const win=score[0]>score[1];
     txt(win?'VICTORY':'DEFEAT',180,130,52,win?C.gold:C.orange);txt(`${score[0]} - ${score[1]}`,180,182,28,C.cream);
     const rows=[['Damage you dealt',stats.dmg],['Dealt by your echoes',stats.echoDmg],['Rival KOs by an echo',stats.echoKO]];
     rows.forEach(([k,v],i)=>{const y=224+i*46;rr(36,y,288,38,10,C.cream);txt(k,52,y+20,15,C.ink,'left','Nunito');txt(String(v),308,y+20,20,C.ink,'right')});
     txt(stats.echoDmg>0?`Past you did ${Math.round(100*stats.echoDmg/Math.max(1,stats.dmg))}% of your damage.`:'Plan a path your echo can reuse.',180,384,15,C.gold,'center','Nunito');
-    button('REMATCH',60,420,240,58,newMatch,{primary:true});button('TITLE',60,492,240,50,()=>{mode='title'},{bg:C.cream});
-    txt('Ranked uses a real player’s recorded 3 rounds, labelled.',180,580,12,C.dim,'center','Nunito')}
-  if(banner&&now<banner.until&&mode!=='title'){rr(30,270,300,96,18,banner.col||C.gold,C.ink);txt(banner.msg,180,306,32,banner.col?'#fff':C.ink);txt(banner.sub,180,342,14,banner.col?'#fff':C.ink,'center','Nunito')}
+    button('REMATCH',60,420,240,58,newMatch,{primary:true});button('TITLE',60,492,240,50,()=>{setMode('title')},{bg:C.cream});homeBtn();
+    txt('Prototype · the rival is a bot, always labelled',180,580,12,C.dim,'center','Nunito')}
+  if(banner&&now<banner.until&&mode!=='title'){rr(30,270,300,96,18,banner.col||C.gold,C.ink);txt(banner.msg,180,306,32,banner.col?'#fff':C.ink,'center','Lilita One',276);txt(banner.sub,180,342,14,banner.col?'#fff':C.ink,'center','Nunito',276)}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__e={get mode(){return mode},get score(){return score},get stats(){return stats}};
+window.__e={get mode(){return mode},get score(){return score},get stats(){return stats},get units(){return units},get btns(){return btns},newMatch};
 }
 </script>
 </body>

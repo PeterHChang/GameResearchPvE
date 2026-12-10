@@ -1,0 +1,13 @@
+{
+  "name": "gauntlet-dropduel-prototypes",
+  "private": true,
+  "version": "0.3.0",
+  "description": "Playable HTML5 prototypes: Gauntlet and Drop Duel (plus Echo Arena lab).",
+  "scripts": {
+    "start": "node tests/serve.js",
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.40.0"
+  }
+}
