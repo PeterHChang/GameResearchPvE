@@ -51,7 +51,27 @@ const FRESH="try{localStorage.clear()}catch(e){}";
     await pg.evaluate(()=>{__g.setMode('title')});await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);
     const before=await pg.evaluate(()=>__g.picks);eq(before,3);await pg.waitForTimeout(400);
     // remove the trap in the bottom row, middle lane (MINE row0 '.s.')
-    await tap(pg,60+80*1.5,112+29*11+14);eq(await pg.evaluate(()=>__g.picks),3,'removal refunded a pick');eq(await pg.evaluate(()=>__g.mine[0].cells[1]),null,'trap not removed');await close(pg)});
+    await tap(pg,60+80*1.5,112+29*11+14,150);eq(await pg.evaluate(()=>__g.mine[0].cells[1]),'s','single tap must not delete');await tap(pg,60+80*1.5,112+29*11+14);eq(await pg.evaluate(()=>__g.picks),3,'removal refunded a pick');eq(await pg.evaluate(()=>__g.mine[0].cells[1]),null,'trap not removed');await close(pg)});
+  await test('polish: drag a trap from the tray onto the grid places it (preview above the finger)',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
+    await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForTimeout(400);
+    await pg.waitForFunction(()=>__g.mode==='build'&&__g.trayRects.length>0,null,{timeout:5000});
+    const plan=await pg.evaluate(()=>{for(const t of __g.trayRects)for(let r=1;r<11;r++)for(let l=0;l<3;l++)if(!__g.placeIssue(r,l,t.k)){const c=__g.cellRect(r,l);return{t,r,l,cx:c.x+c.w/2,cy:c.y+c.h/2}}return null});
+    ok(plan,'no legal cell for any tray trap');
+    const before=await pg.evaluate(()=>[JSON.stringify(__g.mine),__g.picks]);
+    await pg.mouse.move(plan.t.x+plan.t.w/2,plan.t.y+plan.t.h/2);await pg.mouse.down();await pg.mouse.move(plan.cx,plan.cy+44,{steps:10});
+    ok(await pg.evaluate(()=>!!__g.bdrag),'no drag in progress mid-gesture');await pg.screenshot({path:require('path').join(__dirname,'..','tests','drag.png')}).catch(()=>{});
+    await pg.mouse.up();await pg.waitForTimeout(100);
+    const after=await pg.evaluate(()=>[JSON.stringify(__g.mine),__g.picks]);
+    ok(after[0]!==before[0],'drag did not change the grid');eq(after[1],before[1]-1,'pick not spent');
+    // a plain tap on a tray item selects it but never places anything
+    const t2=await pg.evaluate(()=>__g.trayRects[0]);if(t2){const m=await pg.evaluate(()=>JSON.stringify(__g.mine));await tap(pg,t2.x+t2.w/2,t2.y+t2.h/2);eq(await pg.evaluate(()=>JSON.stringify(__g.mine)),m,'tray tap placed a trap')}
+    eq(pg.errs,[]);await close(pg)});
+  await test('polish: killcam stays paused after the tab returns, RESUME continues',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
+    await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await tapPrimary(pg);await pg.waitForTimeout(400);
+    await pg.waitForFunction(()=>__g.mode==='defense'&&__g.btns.some(b=>b.cb&&String(b.cb).includes('watchRaid')),null,{timeout:5000});await pg.evaluate(()=>__g.btns.find(b=>b.cb&&String(b.cb).includes('watchRaid')).cb());await pg.waitForTimeout(200);eq(await pg.evaluate(()=>__g.mode),'dreplay');
+    await pg.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))});
+    const t1=await pg.evaluate(()=>__g.run.tick);await pg.waitForTimeout(400);eq(await pg.evaluate(()=>[__g.paused,__g.run.tick]),[true,t1],'killcam resumed by itself');
+    await tapPrimary(pg);await pg.waitForTimeout(300);ok(await pg.evaluate(()=>!__g.paused&&__g.run.tick>0),'RESUME did not continue');await close(pg)});
   await test('B3 double tap within 60 ms on OPEN FOR RAIDS does not skip the defense report',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForTimeout(400);
     const b=await primaryXY(pg);await tap(pg,b.x,b.y,60);await tap(pg,b.x,b.y,60);await tap(pg,180,520,60);eq(await pg.evaluate(()=>__g.mode),'defense');await close(pg)});

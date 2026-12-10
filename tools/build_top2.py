@@ -16,8 +16,15 @@ for sid, label, fn in parts:
     body = md.convert(f.read_text())
     body = re.sub(r"<table>", '<div class="scroll"><table>', body).replace("</table>", "</table></div>")
     body = re.sub(r"<h1>", f'<h1 id="{sid}-top">', body, count=1)
+    if sid != "direction":  # long docs: one collapsible block per H2 so phones are not a 40k px scroll
+        chunks = re.split(r"(?=<h2)", body)
+        out = [chunks[0]]
+        for c in chunks[1:]:
+            m = re.match(r"(<h2[^>]*>.*?</h2>)(.*)", c, re.S)
+            out.append(f'<details class="sec"><summary>{m.group(1)}</summary>{m.group(2)}</details>')
+        body = "".join(out)
     sections.append((sid, label, body))
-nav = "".join(f'<a href="#{sid}">{html.escape(l)}</a>' for sid, l, _ in sections)
+nav = "".join(f'<a href="#{sid}">{html.escape(l)}</a>' for sid, l, _ in sections) + '<button type="button" id="xall">Expand all</button>'
 secs = "".join(f'<section class="band doc" id="{sid}"><div class="wrap">{b}</div></section>' for sid, _, b in sections)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,6 +48,10 @@ h1{{font-size:clamp(30px,4.5vw,46px);margin:0 0 12px}}h2{{font-size:28px;margin:
 p,li{{max-width:75ch}}
 .top{{background:#2b1b17;color:#f6ead8}}.top a.back{{color:var(--gold);font-weight:900}}
 nav{{display:flex;gap:8px;flex-wrap:wrap;padding:10px max(5vw,16px);background:var(--panel);border-bottom:2px solid var(--line)}}
+details.sec{{border-top:1px solid var(--line)}}details.sec>summary{{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0}}details.sec>summary::-webkit-details-marker{{display:none}}
+details.sec>summary::before{{content:"+";flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:900;color:#e8453c}}details.sec[open]>summary::before{{content:"\2212"}}details.sec>summary h2{{margin:0}}
+nav button{{flex:none;font:900 15px Nunito,system-ui,sans-serif;color:#2b1b17;background:var(--gold);border:0;padding:11px 14px;min-height:44px;border-radius:22px;cursor:pointer}}
+@media print{{details.sec>*{{display:block}}}}
 nav a{{flex:none;font-weight:900;color:var(--ink);text-decoration:none;padding:11px 14px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:22px;background:var(--bg)}}
 .top a.back{{display:inline-block;padding:10px 0;min-height:44px}}
 nav a:focus-visible,nav a:hover{{outline:2px solid #e8453c}}
@@ -63,6 +74,12 @@ strong{{font-weight:900}}
 <p>Picked independently by the investor and player reviewers, expanded into full design documents and revised after their review. All numbers are design values or labelled estimates. Nothing has been measured with players yet.</p></div></header>
 <nav aria-label="Sections">{nav}</nav>
 {secs}
+<script>
+const all=[...document.querySelectorAll('details.sec')],b=document.getElementById('xall');
+b.onclick=()=>{{const open=all.some(d=>!d.open);all.forEach(d=>d.open=open);b.textContent=open?'Collapse all':'Expand all'}};
+function reveal(){{const id=location.hash.slice(1);if(!id)return;const el=document.getElementById(id);if(!el)return;let d=el.closest('details');while(d){{d.open=true;d=d.parentElement.closest('details')}}el.scrollIntoView()}}
+addEventListener('hashchange',reveal);reveal();addEventListener('beforeprint',()=>all.forEach(d=>d.open=true));
+</script>
 </body></html>"""
 (root / "demos" / "top2.html").write_text(page)
 print("wrote", len(page), "bytes,", len(sections), "sections")

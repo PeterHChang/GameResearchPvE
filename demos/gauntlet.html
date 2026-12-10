@@ -130,16 +130,17 @@ const linkFor=()=>{const u=new URL(location.href);u.search='';u.hash='c-'+encode
 let queue=[],btns=[],down=null,toast=null,holdKeys={};
 function toPt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}}
 const blocked=()=>R.open;
-cv.addEventListener('pointerdown',e=>{if(blocked())return;down={...toPt(e),t:performance.now(),id:e.pointerId,used:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-cv.addEventListener('pointermove',e=>{if(!down||down.used||down.id!==e.pointerId||blocked())return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;
+cv.addEventListener('pointerdown',e=>{if(blocked())return;down={...toPt(e),t:performance.now(),id:e.pointerId,used:false};if((mode==='build'||mode==='patch'||mode==='edit')&&!J.locked()){const tr=trayRects.find(b=>down.x>=b.x&&down.x<=b.x+b.w&&down.y>=b.y&&down.y<=b.y+b.h);if(tr)bdrag={k:tr.k,x:down.x,y:down.y,sx:down.x,sy:down.y,moved:false,id:e.pointerId}}try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(bdrag&&bdrag.id===e.pointerId){const p=toPt(e);bdrag.x=p.x;bdrag.y=p.y;if(Math.hypot(p.x-bdrag.sx,p.y-bdrag.sy)>12)bdrag.moved=true}if(!down||down.used||down.id!==e.pointerId||blocked())return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){down.used=true;gesture(dx<0?'L':'R')}else if(dy<-26&&Math.abs(dy)>Math.abs(dx)){down.used=true;gesture('J')}}});
-cv.addEventListener('pointercancel',()=>{down=null});
-cv.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked())return;
+cv.addEventListener('pointercancel',()=>{down=null;bdrag=null});
+cv.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked()){bdrag=null;return}
+  if(bdrag&&bdrag.id===e.pointerId){const b=bdrag;bdrag=null;if(b.moved){const c=cellAt(p.x,p.y-DRAG_OFF);if(c){sel=b.k;buildCell(c.r,c.l)}else say('Drop it on the grid');}else{sel=sel===b.k?null:b.k;J.sfx('tap')}return}
   for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h&&Math.abs(d.x-p.x)<30&&Math.abs(d.y-p.y)<30){if((!J.locked()&&d.t>=modeAt)||b.always){J.sfx('tap');b.cb(p)}return}
   if(d.used)return;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){gesture(dx<0?'L':'R');return}if(dy<-26){gesture('J');return}queue.push('J');return}
   if(J.locked())return;
-  if(mode==='build'||mode==='patch'||mode==='edit')buildTap(p)});
+  if(mode==='build'||mode==='patch'||mode==='edit'){const c=cellAt(p.x,p.y);if(c)buildCell(c.r,c.l)}});
 addEventListener('keydown',e=>{if(blocked())return;const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'J',' ':'J'}[e.key];
   if(k&&mode==='run'&&!paused){if(!holdKeys[e.key])gesture(k);holdKeys[e.key]=1;e.preventDefault();return}
   if((e.key==='Enter'||e.key===' ')&&!J.locked()){const b=btns.find(b=>b.primary);if(b){e.preventDefault();b.cb({})}}
@@ -150,11 +151,11 @@ function gesture(a){if(mode==='run'&&!paused)queue.push(a)}
 // ---------- state ----------
 let mode='boot',run=null,log=[],target=null,lastLog=null,banner=null,flash=0,paused=false,firstTap=null,firstResult=null,result=null;
 let modeAt=0,koShown=0,mine=clone(MINE),picks=3,offers=[],sel=null,report=null,watch=null,patchRow=-1,patched=false,ftue=false,hint=null,nearRow=-1,nearFlag=false,lastRowSeen=-1,victimAnim=0,unlockMsg=null,clipEnd=0;
-function setMode(m){mode=m;modeAt=performance.now();toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
+function setMode(m){mode=m;modeAt=performance.now();bdrag=null;pendRm=null;validCache={};toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
 function say(msg,ms){toast={msg,until:performance.now()+(ms||1800)}}
 function setPause(v){if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')return;if(v===paused)return;paused=v;holdKeys={};queue=[];if(v)R.log('pause',{m:mode});J.lock(300)}
 J.onPause=()=>{holdKeys={};if(mode==='run')setPause(true);else if(mode==='dreplay'||mode==='replay')paused=true};
-J.onResume=()=>{lastT=performance.now();if(mode!=='run')paused=false};
+J.onResume=()=>{lastT=performance.now();if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')paused=false};
 R.onOpen=()=>{holdKeys={};down=null};R.onClose=()=>{lastT=performance.now()};
 R.onFastForward=()=>{if(mode==='lobby')enterLobby()};
 
@@ -188,20 +189,28 @@ function rowMarks(s){return Array.from({length:ROWS},(_,r)=>s.events.some(e=>e.r
 // ---------- build / patch / edit ----------
 function maxTraps(){return 14+Math.floor(P().g.peak/60)}
 const countTraps=g=>g.reduce((n,r)=>n+(r.row?1:r.cells.filter(Boolean).length),0);
-function buildTap(p){
-  const r=ROWS-1-Math.floor((p.y-GY)/CH),l=Math.floor((p.x-GX)/CW);
-  if(r<0||r>=ROWS||p.x<GX||p.x>GX+CW*3)return;
-  if(mode==='patch'){if(patched)return;if(r!==patchRow){say('Patch goes in the glowing row');return}}
+// Cells are 80x29 px (12 rows must fit a 640 px screen), so accuracy comes from: drag-to-place with the
+// preview drawn DRAG_OFF px above the finger + a highlighted target cell, and removal needing a second tap.
+const DRAG_OFF=44;let bdrag=null,pendRm=null,trayRects=[],tapFlash=null,validCache={};
+const cellAt=(x,y)=>{const r=ROWS-1-Math.floor((y-GY)/CH),l=Math.floor((x-GX)/CW);return(r<0||r>=ROWS||x<GX||x>GX+CW*3)?null:{r,l}};
+function placeIssue(r,l,k){if(mode==='patch'&&(patched||r!==patchRow))return'Patch goes in the glowing row';
+  if(mode==='edit'&&countTraps(mine)>=maxTraps())return`Trap cap ${maxTraps()} reached. Remove one first.`;
+  const Rw=mine[r];if(k==='laser'||k==='saw'){if(Rw.row||Rw.cells.some(c=>c))return'Row traps need an empty row'}else if(Rw.row||Rw.cells[l])return'That tile is taken';
+  const key=r+':'+l+':'+k;if(!(key in validCache)){const g=clone(mine);if(k==='laser'||k==='saw')g[r].row=k;else g[r].cells[l]=k;validCache[key]=botValid(g)}
+  return validCache[key]?'':'Bot could not clear it, so it is blocked'}
+function buildCell(r,l){
+  if(mode==='patch'&&patched)return;
+  tapFlash={r,l,until:performance.now()+350};
   const row=mine[r];
-  if(!sel){ // remove a trap (never refunds a pick: the 3-pick budget cannot be gamed)
-    if(mode!=='patch'&&(row.row||row.cells[l])){if(row.row)row.row=null;else row.cells[l]=null;J.sfx('pop');say(mode==='build'?'Trap removed (picks are not refunded)':'Trap removed');if(mode==='edit')saveGrid()}
-    else if(mode==='patch'||(mode==='build'&&picks>0)||mode==='edit')say('Pick a trap from the tray first');return}
-  if(mode==='edit'&&countTraps(mine)>=maxTraps()){say(`Trap cap ${maxTraps()} reached. Remove one first.`);return}
-  const g=clone(mine),Rw=g[r];
-  if(sel==='laser'||sel==='saw'){if(Rw.row||Rw.cells.some(c=>c)){say('Row traps need an empty row');return}Rw.row=sel}
-  else{if(Rw.row||Rw.cells[l]){say('That tile is taken');return}Rw.cells[l]=sel}
-  if(!botValid(g)){say('Bot could not clear it, so it is blocked');J.sfx('lose');return}
-  mine=g;J.sfx('pop');J.buzz(15);R.log('build_place',{m:mode,k:sel,r});
+  if(!sel){ // remove a trap: needs a second tap on the same cell; never refunds a pick (the 3-pick budget cannot be gamed)
+    if(mode!=='patch'&&(row.row||row.cells[l])){const now=performance.now();
+      if(pendRm&&pendRm.r===r&&(row.row||pendRm.l===l)&&now<pendRm.until){if(row.row)row.row=null;else row.cells[l]=null;pendRm=null;validCache={};J.sfx('pop');say(mode==='build'?'Trap removed (picks are not refunded)':'Trap removed');if(mode==='edit')saveGrid()}
+      else{pendRm={r,l,until:now+2500};J.sfx('tick');say('Tap again to remove it')}}
+    else if(mode==='patch'&&r!==patchRow)say('Patch goes in the glowing row');
+    else if(mode==='patch'||(mode==='build'&&picks>0)||mode==='edit')say('Drag a trap from the tray onto the grid');return}
+  const issue=placeIssue(r,l,sel);if(issue){say(issue);if(issue.startsWith('Bot'))J.sfx('lose');return}
+  const g=clone(mine),Rw=g[r];if(sel==='laser'||sel==='saw')Rw.row=sel;else Rw.cells[l]=sel;
+  mine=g;validCache={};pendRm=null;J.sfx('pop');J.buzz(15);R.log('build_place',{m:mode,k:sel,r});
   if(mode==='patch'){patched=true;sel=null;say('Patched. Bot-validated.')}
   else if(mode==='build'){picks--;sel=null;say(picks>0?'Placed. Bot can still clear it.':'All picks used. Open for raids!');if(picks>0)deal();else offers=[]}
   else{saveGrid();say('Placed + saved')}
@@ -330,7 +339,7 @@ function frame(){
     drawRun(run,target.tag);pauseBtn();hint=paused?null:hintFor(run);if(hint){rr(40,H-120,280,40,20,'#000b');txt(hint,180,H-99,17,C.gold,'center','Lilita One',260)}
     if(paused)drawPause();else if(run.done)finishRaid()}
   else if(mode==='replay'){if(!paused)for(let i=0;i<n&&!run.done;i++){const acts=(lastLog||[]).filter(e=>e[0]===run.tick).map(e=>e[1]);step(run,acts)}drawRun(run,'REPLAY · your raid');
-    button('SKIP',W-96,6,90,44,()=>setMode('result'),{bg:C.cream,size:18,always:true});if(run.done){if(!banner)banner={msg:run.win?'CLEARED':'KO',until:now+1100}}if(banner&&now>banner.until){setMode('result')}}
+    button('SKIP',W-96,6,90,44,()=>setMode('result'),{bg:C.cream,size:18,always:true});if(paused)drawReplayPause(()=>setMode('result'));if(run.done){if(!banner)banner={msg:run.win?'CLEARED':'KO',until:now+1100}}if(banner&&now>banner.until){setMode('result')}}
   else if(mode==='dreplay')drawKillcam(n,now);
   else if(mode==='result')drawResult();
   else if(mode==='build'||mode==='patch'||mode==='edit')drawBuild(now);
@@ -345,6 +354,8 @@ function frame(){
   if(toast&&now<toast.until){const ty=mode==='build'||mode==='patch'||mode==='edit'?70:H-92;rr(24,ty-17,312,34,17,'#000d');txt(toast.msg,180,ty,13,'#fff','center','Nunito',296)}
   requestAnimationFrame(frame);
 }
+function drawReplayPause(skip){btns=[];ctx.fillStyle='#2b1b17d9';ctx.fillRect(0,0,W,H);txt('PAUSED',180,200,46,C.gold);
+  button('RESUME',60,270,240,60,()=>{paused=false;J.lock(200)},{primary:true,size:24,always:true});button('SKIP',60,346,240,52,skip,{bg:C.cream,size:18,always:true})}
 function drawPause(){ctx.fillStyle='#2b1b17d9';ctx.fillRect(0,0,W,H);txt('PAUSED',180,200,46,C.gold);
   button('RESUME',60,270,240,60,()=>setPause(false),{primary:true,size:24,always:true});
   button(target.kind==='training'?'QUIT (no trophies lost)':'QUIT (counts as a fail)',60,346,240,52,()=>{paused=false;run.done=true;run.win=false;run.killer='quit';finishRaid()},{bg:C.cream,size:17,always:true})}
@@ -375,17 +386,28 @@ function drawBuild(now){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
   if(patch)txt('PATCH THE LEAK',180,34,28,C.gold);
   else{txt(gName().toUpperCase(),180,34,26,C.gold,'center','Lilita One',250);if(mode==='build'){button('↻',306,14,44,40,()=>{const g=P().g;g.nameIdx=[Math.floor(Math.random()*R.ADJ.length),Math.floor(Math.random()*R.NOUN.length)];R.save();J.sfx('pop')},{bg:C.cream,size:20})}}
   const winners=report?report.raiders.filter(x=>x.win).map(x=>x.n):[];
-  txt(patch?(patchRow<0?'Every row is full. Skip straight to revenge.':`${winners[0]||'A raider'} slipped through the glowing row. One free trap.`):edit?`Traps ${countTraps(mine)}/${maxTraps()} · tap a trap to remove, pick + tap to place`:'Auto-built for you. Name it (↻), tweak it, ship it.',180,70,12,C.cream,'center','Nunito',330);
+  txt(patch?(patchRow<0?'Every row is full. Skip straight to revenge.':`${winners[0]||'A raider'} slipped through the glowing row. One free trap.`):edit?`Traps ${countTraps(mine)}/${maxTraps()} · drag to place · tap twice to remove`:'Auto-built for you. Name it (↻), drag in traps, ship it.',180,70,12,C.cream,'center','Nunito',330);
   drawGrid(GX,GY,CW,CH,patch&&!patched?patchRow:-1);
   const ty=556;
   if(!patch||!patched){const list=patch||edit?POOL():offers;const bw=list.length>3?58:86,gap=list.length>3?6:10,x0=(W-(list.length*bw+(list.length-1)*gap))/2;
-    list.forEach((o,i)=>{const x=x0+i*(bw+gap);rr(x,ty-56,bw,52,10,sel===o?C.gold:C.cream,C.ink);if(o==='laser'||o==='saw')drawRowTrap(o,ty-36,0,0,true,x+8,bw-16);else drawTrap(o,x+bw/2,ty-36,0,0,0,true);txt(NAMES[o],x+bw/2,ty-14,10,C.ink,'center','Nunito');btns.push({x,y:ty-56,w:bw,h:52,cb:()=>{sel=sel===o?null:o}})});
-    if(mode==='build')txt(picks>0?`${picks} draft pick${picks>1?'s':''} left · pick, then tap a tile`:'No picks left. Tap a trap to remove it.',180,ty-68,12,C.dim,'center','Nunito')}
+    trayRects=[];list.forEach((o,i)=>{const x=x0+i*(bw+gap),lift=bdrag&&bdrag.k===o?0.4:1;ctx.globalAlpha=lift;rr(x,ty-56,bw,52,10,sel===o?C.gold:C.cream,C.ink);if(o==='laser'||o==='saw')drawRowTrap(o,ty-36,0,0,true,x+8,bw-16);else drawTrap(o,x+bw/2,ty-36,0,0,0,true);txt(NAMES[o],x+bw/2,ty-14,10,C.ink,'center','Nunito');ctx.globalAlpha=1;trayRects.push({x,y:ty-56,w:bw,h:52,k:o})});
+    if(mode==='build')txt(picks>0?`${picks} pick${picks>1?'s':''} left · drag a trap onto the grid`:'No picks left. Tap a trap twice to remove it.',180,ty-68,12,C.dim,'center','Nunito')}
+  else trayRects=[];
+  drawBuildOverlay(now);
   if(patch){if(patched||patchRow<0)button(`REVENGE: RAID ${(winners[0]||'KAI').toUpperCase()}`,50,ty+10,260,54,()=>{raidRevenge(winners[0]||'Kai')},{primary:true,pulse:true});
     else button('SKIP PATCH',50,ty+10,260,54,()=>{patched=true;say('Skipped. Go get them.')},{bg:C.cream})}
   else if(edit)button('DONE',50,ty+10,260,54,()=>{saveGrid();enterLobby()},{primary:true});
   else button('OPEN FOR RAIDS',50,ty+10,260,54,openForRaids,{primary:true,pulse:picks===0});
   txt('Every layout is cleared by a bot first, so no troll builds.',180,H-10,11,C.dim,'center','Nunito');J.drawFx(ctx)}
+function cellRect(r,l,full){const y=GY+(ROWS-1-r)*CH;return full?{x:GX,y,w:CW*3,h:CH}:{x:GX+CW*l,y,w:CW,h:CH}}
+function drawBuildOverlay(now){
+  if(pendRm&&now<pendRm.until){const row=mine[pendRm.r];if(row.row||row.cells[pendRm.l]){const c=cellRect(pendRm.r,pendRm.l,!!row.row);ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.strokeRect(c.x+1.5,c.y+1.5,c.w-3,c.h-3);ctx.setLineDash([]);txt('✕',c.x+c.w-9,c.y+9,12,C.red)}}
+  if(tapFlash&&now<tapFlash.until&&!bdrag){const c=cellRect(tapFlash.r,tapFlash.l,false);ctx.fillStyle='#ffffff40';ctx.fillRect(c.x,c.y,c.w,c.h)}
+  if(bdrag&&bdrag.moved){const k=bdrag.k,c=cellAt(bdrag.x,bdrag.y-DRAG_OFF);
+    if(c){const full=k==='laser'||k==='saw',rc=cellRect(c.r,c.l,full),bad=placeIssue(c.r,c.l,k);ctx.fillStyle=bad?'#e8453c66':'#18b3a366';ctx.fillRect(rc.x,rc.y,rc.w,rc.h);ctx.strokeStyle=bad?C.red:C.teal;ctx.lineWidth=3;ctx.strokeRect(rc.x+1.5,rc.y+1.5,rc.w-3,rc.h-3);
+      ctx.globalAlpha=0.75;if(full)drawRowTrap(k,rc.y+CH/2,0,c.r,true,GX+6,CW*3-12);else drawTrap(k,rc.x+CW/2,rc.y+CH/2,0,c.r,c.l,true);ctx.globalAlpha=1}
+    ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(bdrag.x,bdrag.y);ctx.lineTo(bdrag.x,bdrag.y-DRAG_OFF+12);ctx.stroke();ctx.setLineDash([]);
+    rr(bdrag.x-26,bdrag.y-DRAG_OFF-22,52,44,10,C.gold,C.ink);if(k==='laser'||k==='saw')drawRowTrap(k,bdrag.y-DRAG_OFF,0,0,true,bdrag.x-18,36);else drawTrap(k,bdrag.x,bdrag.y-DRAG_OFF,0,0,0,true)}}
 function drawDefense(now){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const rep=report;if(!(rep.first&&ftue))homeBtn();
   txt(rep.first?'FIRST NIGHT':'DEFENSE REPORT',180,38,30,C.gold);
   txt(rep.first?'6 simulated raiders ran your gauntlet':`${rep.raiders.length} simulated raiders · ${rep.hours}h while you were away`,180,66,12,C.dim,'center','Nunito');
@@ -413,7 +435,8 @@ function drawKillcam(n,now){
   if(watch.koTick&&run.tick>watch.koTick-70&&!watch.ended)txt('SLOW-MO',180,90,20,C.gold);
   if(watch.ended){ctx.fillStyle='#2b1b17b0';ctx.fillRect(0,0,W,H);
     txt(run.win?`${watch.n.toUpperCase()} GOT THROUGH`:`YOUR ${NAMES[run.killer]||'TRAP'}`,180,220,34,run.win?C.cream:C.gold,'center','Lilita One',320);if(!run.win)txt(`GOT ${watch.n.toUpperCase()}!`,180,262,40,C.red);
-    if(!run.win)button('SHARE THIS KO',60,330,240,58,shareKill,{primary:true,size:22});button('BACK TO REPORT',60,400,240,50,()=>setMode('defense'),{bg:C.cream,size:18})}}
+    if(!run.win)button('SHARE THIS KO',60,330,240,58,shareKill,{primary:true,size:22});button('BACK TO REPORT',60,400,240,50,()=>setMode('defense'),{bg:C.cream,size:18})}
+  else if(paused)drawReplayPause(()=>setMode('defense'))}
 function drawSummary(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);const g=P().g;
   txt('SESSION DONE',180,60,36,C.gold);
   const rows=[['Trophies',String(g.trophies)],['Coins',String(P().coins)],['Lifetime victims',String(g.victims)],['First result',firstResult!=null?`${firstResult.toFixed(0)}s`:'–']];
@@ -481,7 +504,7 @@ function boot(){R.touchStreak();R.consentOnce();R.log('session_start',{clip:CLIP
   if(P().g.openAt)enterLobby();else setMode('title')}
 boot();
 requestAnimationFrame(frame);
-window.__g={simulate,botValid,encode,decode,genGrid,MIKA,KAI,MINE,get mode(){return mode},get run(){return run},get paused(){return paused},get picks(){return picks},get offers(){return offers},get mine(){return mine},get report(){return report},get patchRow(){return patchRow},get target(){return target},get result(){return result},get btns(){return btns},
+window.__g={cellRect,placeIssue,DRAG_OFF,get trayRects(){return trayRects},get bdrag(){return bdrag},simulate,botValid,encode,decode,genGrid,MIKA,KAI,MINE,get mode(){return mode},get run(){return run},get paused(){return paused},get picks(){return picks},get offers(){return offers},get mine(){return mine},get report(){return report},get patchRow(){return patchRow},get target(){return target},get result(){return result},get btns(){return btns},
   set mine(g){mine=g},setMode,findPatchRow,enterLobby,raidSample,raidDaily,linkFor,timedReport,nextReportIn};
 }
 </script>
