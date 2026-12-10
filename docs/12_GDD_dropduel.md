@@ -1,5 +1,5 @@
-# DROP DUEL: Game Design Document v1.0 (second title / viral front door)
-Status: draft for Investor/Player review, round 5. All numbers are **design values**, not measured data.
+# DROP DUEL: Game Design Document v1.1 (second title / viral front door)
+Status: v1.1 after round-5 Investor + Player review (docs 14, 15). Funded only to $100K (creative test + closed beta) until K is measured. All numbers are **design values**, not measured data.
 
 ## 0. One-line, role and pillars
 **A 60-second split-screen race where every few seconds three crates drop: keep one, fling one at your rival, the third bursts.**
@@ -16,15 +16,33 @@ Status: draft for Investor/Player review, round 5. All numbers are **design valu
 | 3. Fair chaos | Randomness is shared, never one-sided | Mirror drops: both players get the identical 3 crates |
 | 4. Rivals, not strangers | Friend H2H is the long-term reason to play | One-tap rematch, lifetime record per friend |
 
+**Fair Play Promise:** same as Gauntlet (nothing bought changes a match; bots and ghosts always labelled).
+
+### v1.1 change log (from round-5 review)
+| Change | From → To | Asked by |
+|---|---|---|
+| Ghost offer | 12 s → 8 s; bands widen +100 every 3 s; queues pooled across soft-launch markets | Player + Investor |
+| Loss-streak match | silent -100 rating ghost → explicitly labelled "WARM-UP GHOST" | Player |
+| Drop pace | every 5 s (9 standard drops) → every 4 s (11 standard drops), 3.2 s window | Player |
+| Deck clarity | abstract rule → each crate has a stripe in its deck owner's colour; tutorial card at D3 | Player |
+| Unlocks | Trophy league only → league (peak trophies) OR Discovery Track (player level); all 16 by ~D30 | Investor |
+| Party Chute | M2 → friends-only lobbies at launch; public matchmaking at M2 | Player vs Investor liquidity compromise |
+| Pass | undefined XP → 30 tiers x 800 XP; + $0.99 Week Pass | Investor |
+| Hero SKUs | crate skins → KO-cam frames + fling trails (visible in every clip) | Investor |
+| Gems revenue | $0.135/MAU → $0.07/MAU haircut | Investor |
+| K model | clip 1.5 → 0.3 installs/export; 0.22 → 0.16 at launch | Investor |
+| Cross-promo value | +$0.08 → about +$0.01 per install | Investor |
+| LTV | gross → net | Investor |
+
 ## 1. Match flow
 | Phase | Time | Detail |
 |---|---|---|
-| Matchmaking | p50 < 6 s peak | Rating band ±100, widening +50 every 4 s; at 12 s offers a labelled GHOST match (§8) |
+| Matchmaking | p50 < 6 s peak | Rating band ±100, widening +100 every 3 s; at 8 s offers a labelled GHOST match (§8) |
 | Deck reveal | 3 s | Both players see each other's 6-item Chute Deck (bluff and counter-pick) |
 | Countdown | 3 s | "3-2-1-DROP" |
 | Race | ~60 s (timeout 80 s) | Track 3,600 m, base speed 60 m/s |
-| Standard drops | t = 3, 8, 13 … 43 s | Every 5 s, 3.5 s decision window: 9 drops |
-| **Frenzy** | t ≥ 45 s | Drops every 3 s, 2.8 s window: ~6 drops; music and camera shake ramp up |
+| Standard drops | t = 3, 7, 11 … 43 s | Every 4 s, 3.2 s decision window: 11 drops |
+| **Frenzy** | t ≥ 45 s | Drops every 3 s, 2.8 s window: ~6 drops (~17 per match); music and camera shake ramp up |
 | Result | 5 s | Win/lose, trophies, "KO cam" replay of the best hit, one-tap REMATCH (same opponent if both tap within 8 s) |
 
 **Win condition:** first across 3,600 m. On timeout, the farther runner wins.
@@ -49,6 +67,7 @@ Total match about 75 s. Session target: 3-4 matches (about 5 min). Investor KPI:
 **Drop rules:**
 - **Mirror:** both players receive the same 3 crates, seeded from the match seed.
 - Each drop draws 3 crates without replacement from the combined pool of both players' Chute Decks (12 slots).
+- **Clarity:** every crate carries a stripe in its deck owner's colour (blue = from your deck, orange = theirs), and a one-time card at D3 explains "The chute mixes both decks."
 - **Anti-RNG:**
   - The first 2 drops are never all-hazard.
   - Max 2 all-hazard drops per match.
@@ -58,7 +77,9 @@ Total match about 75 s. Session target: 3-4 matches (about 5 min). Investor KPI:
   - If you kept a crate but didn't fling one, the rest burst and your rival gets nothing.
 
 ## 3. Item roster (launch 16)
-Items have **no levels**. They unlock on the Trophy Road and are never sold. Skins change looks only.
+Items have **no levels** and are never sold. Skins change looks only.
+
+Each item unlocks at its league (keyed to PEAK trophies) OR on the **Discovery Track** (one item every 2 player levels, L4-L22), whichever comes first. Every player has all 16 by about day 30-33.
 
 | # | Item | Type | Effect | Duration / numbers | Counter | Unlock |
 |---|---|---|---|---|---|---|
@@ -97,7 +118,7 @@ Items have **no levels**. They unlock on the Trophy Road and are never sold. Ski
 | Friend Duel | Link / QR / in-app friends; playable via App Clip / Instant App | H2H record | Launch |
 | **Daily Sabotage** | PvE puzzle: scripted rival and drops, 3-star goal; share card (`Sabotage #88 ★★☆ 2 bombs landed`) | Daily board | Launch |
 | Practice Rival | vs labelled bot | No | Launch |
-| **Party Chute** | 4-player free-for-all, fling at ANY rival, 90 s | Separate | M2 (biggest viral bet) |
+| **Party Chute** | 4-player free-for-all, fling at ANY rival, 90 s | Separate | Friends-only lobbies at launch (no liquidity needed); public matchmaking at M2 |
 | Clubs | 20 members; weekly club wins total → club chest | Club board | M2 |
 | Tag Team 2v2 | Partner shares buffs | Separate | M4 |
 
@@ -118,7 +139,7 @@ Items have **no levels**. They unlock on the Trophy Road and are never sold. Ski
 | Storm | 3,500-4,499 | Mystery |
 | Legend | 4,500+ | Swarm, global top-1,000 board |
 
-**Trophy Road (0 → 5,000):** 50 milestones. Rewards are:
+**Trophy Road (0 → 5,000):** keyed to peak trophies. 50 milestones. Rewards are:
 - 10 items
 - 400 gems total
 - 2,000 coins
@@ -126,7 +147,9 @@ Items have **no levels**. They unlock on the Trophy Road and are never sold. Ski
 
 **Season:** 7 days. Monday soft reset: above 800 becomes `800 + 0.6 x excess`. Peak-league rewards range from 10 to 120 gems.
 
-**Player level:** XP 15 per match, +15 per win, 100 per quest; level cap 50 in year 1.
+**Player level:**
+- XP: 15 per match, +15 per win, 100 per quest (about 570 XP/day active).
+- Curve: `XP_to_next = 60 x level^1.1`; L22 at about day 33; level cap 50 in year 1.
 
 ## 6. Social and viral systems
 | System | Detail | Role |
@@ -142,10 +165,12 @@ Items have **no levels**. They unlock on the Trophy Road and are never sold. Ski
 | Channel | Sharers | Shares each | Installs/share | K |
 |---|---|---|---|---|
 | Friend duel / rematch links | 25% | 2.0 | 0.15 | 0.075 |
-| KO-cam clips to social | 8% | 1.0 | 1.5 | 0.120 |
+| KO-cam clips to social | 8% | 1.0 | 0.3 | 0.024 |
 | Daily Sabotage card | 10% | 2.0 | 0.12 | 0.024 |
-| **Launch total** | | | | **≈ 0.22** |
-| Party Chute invites (from M2) | 10% | 2.0 | 0.20 | +0.040 → ≈ 0.26 |
+| Party Chute friend lobbies | 10% | 2.0 | 0.20 | 0.040 |
+| **Launch total** | | | | **≈ 0.16** |
+
+On conservative assumptions Drop Duel misses the investor's 0.20 bar. Only a breakout KO-cam clip closes the gap, which is exactly what the $100K creative test measures.
 
 ## 7. Retention design
 Investor gates: D1 ≥40%, D7 ≥12%, D30 ≥3.5%.
@@ -156,11 +181,11 @@ Investor gates: D1 ≥40%, D7 ≥12%, D30 ≥3.5%.
 | D1 | Daily chest, 3 quests, first friend-duel reward, Glue unlocked within ~4 wins |
 | D3 | Puddle league; deck building unlocks (6 slots); club prompt |
 | D7 | Season reset + rewards; Mirror within reach (Meadow) |
-| D14 | New item drop (every 2 weeks); Party Chute (M2) |
+| D14 | New item drop (every 2 weeks); Party Chute friend lobbies already live; public Party Chute at M2 |
 | D30 | Pass complete, nemesis rivalries, club chest streak |
 
 Anti-churn rules:
-- A loss streak of 3 or more matches you against a GHOST at -100 rating, with full trophies only if you win.
+- A loss streak of 3 or more offers a **WARM-UP GHOST** (labelled as such, rated -100). A win gives full trophies; a loss costs none.
 - No energy.
 - Ads never appear around matches.
 
@@ -178,7 +203,12 @@ Anti-churn rules:
 - 75 s matches → about 0.8 queue arrivals/s on average.
 - p50 queue: under 6 s at peak, about 15-20 s off-peak.
 
-**Fallback at 12 s: GHOST of <player>**
+**Soft-launch reality** (investor): 10K installs across 2 tier-2 markets is about 1.5K DAU, about 19 concurrent and about 45 at peak.
+- Queues are pooled across both markets.
+- Bands widen +100 every 3 s.
+- The D7 fold-in test is measured only on cohorts with ghost exposure < 25%.
+
+**Fallback at 8 s: GHOST of <player>**
 - A behaviour model built from that real player's last 50 matches: drop choices and dodge reaction times.
 - Labelled `GHOST · plays like Mika · not live`.
 - Gives 50% trophies and is capped at 15% of ranked matches.
@@ -195,15 +225,17 @@ Anti-churn rules:
 | SKU | Price | Contents | Est. monthly buyers (% MAU) [Guessing] |
 |---|---|---|---|
 | Starter | $1.99 once | Epic runner skin + 250 gems | ~0.4% of MAU |
-| Season Pass | $4.99 / 30 days | 30 premium tiers: crate skin set, road theme, fling trail, KO-cam frame, taunt, 450 gems | 3.0% |
-| Gem packs | same ladder as Gauntlet (shared wallet, §11) | Hard currency | 1.5% (avg $9) |
-| Crate-skin bundle | $4.99 | 6 crate skins (your flings look different to the rival = visible flex) | 0.4% |
+| Season Pass | $4.99 / 30 days | 30 tiers x 800 XP = 24,000 XP. Daily earn about 1,000 (quests 600 + 25/match, cap 400), so it completes around day 24 with no skips. Premium track: 2 KO-cam frames, 2 fling trails, road theme, runner skin, taunt, 250 gems | 3.0% |
+| **Week Pass** | $0.99 / 7 days | Tied to the weekly season: 1 fling trail + 1 KO-cam frame + 2x season-reward cosmetics | 1.5% of MAU each week |
+| Gem packs | same ladder as Gauntlet (shared wallet, §11) | Hard currency | haircut to ≈ $0.07/MAU |
+| Clip bundle (hero SKU) | $4.99 | 3 KO-cam frames + 2 fling trails: seen in every clip you share | 0.4% |
 | No-Ads Pass | $2.99 / month | Removes reward prompts, grants their rewards | 0.8% |
 | Rewarded video | free | Double daily chest, quest reroll, club chest boost; cap 3/day; **never before or after a match** | 20% of DAU x 2 |
 
 **Cosmetics (gems):**
 - Runner skins 300 / 900 / 1,800 (shared with Gauntlet).
 - Crate skins 250.
+- **Hero SKUs:** KO-cam frames 400 and fling trails 300, because these show in every shared clip.
 - Road themes 1,000.
 - Fling trails 300.
 - KO-cam frames 400.
@@ -213,16 +245,20 @@ Anti-churn rules:
 | Line | $ |
 |---|---|
 | Pass (3% x 4.99) | 0.150 |
-| Gems (1.5% x 9) | 0.135 |
-| Crate bundles | 0.020 |
+| Week Pass (1.5% x $0.99 x 4.3 weeks) | 0.064 |
+| Gems (haircut) | 0.070 |
+| Clip bundles (0.4% x 4.99) | 0.020 |
 | No-ads | 0.024 |
 | Starter | 0.008 |
 | Rewarded video (0.4 views/DAU x $10 eCPM x 6.6) | 0.026 |
-| **Total** | **≈ $0.36** |
+| **Total (gross)** | **≈ $0.36** |
+| **Total (net: 0.336 IAP x 0.7 + 0.026 ads)** | **≈ $0.26** |
 
-**ARPDAU ≈ $0.055** at DAU/MAU 0.22. This is **below the investor's $0.06 bar**; flagged honestly.
+- **Gross ARPDAU ≈ $0.055, net ≈ $0.040** at DAU/MAU 0.22.
+- This is **still below the investor's $0.06 gross bar**; flagged honestly.
 
-**LTV:** fit to D1 40% / D30 3.5% gives about 5.95 active days by D180, so **LTV180 ≈ $0.33**.
+**LTV:** fit to D1 40% / D30 3.5% gives about 5.95 active days by D180, so **LTV180 ≈ $0.33 gross / $0.24 net**.
+- The investor's 1.5x rule caps paid CPI at **≈ $0.16**.
 
 The uncomfortable implication: Drop Duel cannot profitably buy tier-1 paid installs on its own. Paid UA goes to tier-2/3 geos (CPI < $0.30) and creative testing. Its value is cheap reach plus cross-promotion into Gauntlet (§11).
 
@@ -234,7 +270,12 @@ The uncomfortable implication: Drop Duel cannot profitably buy tier-1 paid insta
 - **Cross-promo:**
   - At D3 in Drop Duel (≥10 matches): "Your runner has a gauntlet waiting", with an exclusive skin for linking.
   - Target: 12% of Drop Duel D7 actives install Gauntlet.
-- **Effective LTV of a Drop Duel install:** $0.33 + (12% cross-install x Gauntlet LTV180 $0.69 ≈ $0.08) ≈ **$0.41** [Guessing].
+- **Effective LTV of a Drop Duel install (corrected by the investor):**
+  - 12% of D7 actives ≈ 1.4% of installs.
+  - The player estimates about 60% of card-viewers would install. A realistic stretch is 25% of D7 actives, about 3% of installs.
+  - At Gauntlet net LTV180 $0.51 that adds **about $0.01-0.02 per install**.
+  - Cross-promo is a retention and brand lever, not an LTV lever.
+- **Free gems:** capped account-wide at 800/month across both titles (stops the shared wallet doubling F2P gems).
 
 ## 12. FTUE
 | Time | Beat |
@@ -289,5 +330,5 @@ Weekly events rotate: "All Mystery" weekend, "Mirror Madness", "Double Frenzy", 
 | Shallow after a week (player's top fear) | Chute Deck, 16 items, Mirror/Thief counterplay, Party Chute, nemesis H2H |
 | RNG decides matches | Mirror drops, anti-RNG rules, Frenzy only at the end |
 | Real-time liquidity in new geos | Labelled GHOST policy-bots at 12 s, 50% trophies |
-| ARPDAU below bar ($0.055 vs $0.06) | Shared wardrobe, crate skins visible to rival, Party Chute cosmetics; fold-in rule if D7 < 10% |
+| ARPDAU below bar ($0.055 gross vs $0.06) | Shared wardrobe, crate skins visible to rival, Party Chute cosmetics; fold-in rule if D7 < 10% |
 | Toxic taunting | Preset taunts, mute, no free text |
