@@ -71,6 +71,22 @@ const FRESH="try{localStorage.clear()}catch(e){}";
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForTimeout(400);
     const dup=await pg.evaluate(()=>{let bad=0;for(let i=0;i<200;i++){__g.deal();if(new Set(__g.offers).size<Math.min(3,__g.POOL().length))bad++}return bad});eq(dup,0,'duplicate offers in a deal');
     const cols=await pg.evaluate(()=>new Set(['Dex','Juno','Rafi','Kai','Bo','Tess'].map(__g.raiderCol)).size);eq(cols,6,'first-night colours');eq(pg.errs,[]);await close(pg)});
+  await test('round5: a second finger cannot strand a drag; a failed drop disarms the trap',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
+    await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='build'&&__g.trayRects.length>0,null,{timeout:5000});await pg.waitForTimeout(400);
+    const r=await pg.evaluate(()=>{const cv=document.getElementById('c'),bx=cv.getBoundingClientRect(),sx=bx.width/360,sy=bx.height/640;
+      const fire=(type,id,x,y)=>cv.dispatchEvent(new PointerEvent(type,{pointerId:id,clientX:bx.left+x*sx,clientY:bx.top+y*sy,bubbles:true,isPrimary:id===1,pointerType:'touch'}));
+      const t=__g.trayRects[0];fire('pointerdown',1,t.x+t.w/2,t.y+t.h/2);fire('pointermove',1,180,300);
+      fire('pointerdown',2,40,600);fire('pointerup',2,40,600);const mid=!!__g.bdrag;fire('pointerup',1,180,300);const after=__g.bdrag;
+      // failed drop: find an occupied cell and drop the first tray trap on it
+      let occ=null;for(let rr=0;rr<12&&!occ;rr++)for(let l=0;l<3;l++){const R=__g.mine[rr];if(R.row||R.cells[l]){occ={r:rr,l};break}}
+      const c=__g.cellRect(occ.r,occ.l),t2=__g.trayRects[0],before=JSON.stringify(__g.mine);
+      fire('pointerdown',3,t2.x+t2.w/2,t2.y+t2.h/2);fire('pointermove',3,c.x+c.w/2,c.y+c.h/2+__g.DRAG_OFF);fire('pointerup',3,c.x+c.w/2,c.y+c.h/2+__g.DRAG_OFF);
+      return{mid,after:!!after,changed:JSON.stringify(__g.mine)!==before,ev:Raider.getLog().filter(e=>e.ev==='build_reject').map(e=>e.why)}});
+    eq(r.mid,true,'drag dropped by second finger');eq(r.after,false,'drag stranded after release');eq(r.changed,false,'failed drop changed grid');
+    ok(r.ev.includes('taken'),'reject not logged: '+r.ev);
+    const free=await pg.evaluate(()=>{for(let rr=1;rr<11;rr++)for(let l=0;l<3;l++)if(!__g.mine[rr].row&&!__g.mine[rr].cells[l])return __g.cellRect(rr,l)});
+    const m=await pg.evaluate(()=>JSON.stringify(__g.mine));await tap(pg,free.x+free.w/2,free.y+free.h/2);eq(await pg.evaluate(()=>JSON.stringify(__g.mine)),m,'stray tap placed the armed trap');
+    eq(pg.errs,[]);await close(pg)});
   await test('polish: killcam stays paused after the tab returns, RESUME continues',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await tapPrimary(pg);await pg.waitForTimeout(400);
     await pg.waitForFunction(()=>__g.mode==='defense'&&__g.btns.some(b=>b.cb&&String(b.cb).includes('watchRaid')),null,{timeout:5000});await pg.evaluate(()=>__g.btns.find(b=>b.cb&&String(b.cb).includes('watchRaid')).cb());await pg.waitForTimeout(200);eq(await pg.evaluate(()=>__g.mode),'dreplay');

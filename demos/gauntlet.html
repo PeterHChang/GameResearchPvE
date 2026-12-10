@@ -130,12 +130,12 @@ const linkFor=()=>{const u=new URL(location.href);u.search='';u.hash='c-'+encode
 let queue=[],btns=[],down=null,toast=null,holdKeys={};
 function toPt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}}
 const blocked=()=>R.open;
-cv.addEventListener('pointerdown',e=>{if(blocked())return;down={...toPt(e),t:performance.now(),id:e.pointerId,used:false};if((mode==='build'||mode==='patch'||mode==='edit')&&!J.locked()){const tr=trayRects.find(b=>down.x>=b.x&&down.x<=b.x+b.w&&down.y>=b.y&&down.y<=b.y+b.h);if(tr)bdrag={k:tr.k,x:down.x,y:down.y,sx:down.x,sy:down.y,moved:false,id:e.pointerId}}try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{if(blocked())return;if(bdrag&&bdrag.id!==e.pointerId){e.preventDefault();return}down={...toPt(e),t:performance.now(),id:e.pointerId,used:false};if((mode==='build'||mode==='patch'||mode==='edit')&&!J.locked()){const tr=trayRects.find(b=>down.x>=b.x&&down.x<=b.x+b.w&&down.y>=b.y&&down.y<=b.y+b.h);if(tr)bdrag={k:tr.k,x:down.x,y:down.y,sx:down.x,sy:down.y,moved:false,id:e.pointerId}}try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(bdrag&&bdrag.id===e.pointerId){const p=toPt(e);bdrag.x=p.x;bdrag.y=p.y;if(Math.hypot(p.x-bdrag.sx,p.y-bdrag.sy)>12)bdrag.moved=true}if(!down||down.used||down.id!==e.pointerId||blocked())return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){down.used=true;gesture(dx<0?'L':'R')}else if(dy<-26&&Math.abs(dy)>Math.abs(dx)){down.used=true;gesture('J')}}});
-cv.addEventListener('pointercancel',()=>{down=null;bdrag=null});
-cv.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked()){bdrag=null;return}
-  if(bdrag&&bdrag.id===e.pointerId){const b=bdrag;bdrag=null;if(b.moved){const c=cellAt(p.x,p.y-DRAG_OFF);if(c){sel=b.k;buildCell(c.r,c.l)}else{say('Drop it on the grid');R.log('build_reject',{m:mode,k:b.k,why:'off_grid'})}}else{sel=sel===b.k?null:b.k;J.sfx('tap')}return}
+cv.addEventListener('pointercancel',e=>{if(!bdrag||bdrag.id===e.pointerId)bdrag=null;if(down&&down.id===e.pointerId)down=null});
+cv.addEventListener('pointerup',e=>{if(bdrag&&bdrag.id===e.pointerId){const p=toPt(e);if(down&&down.id===e.pointerId)down=null;const b=bdrag;bdrag=null;if(blocked())return;if(b.moved){const c=cellAt(p.x,p.y-DRAG_OFF);if(c){sel=b.k;buildCell(c.r,c.l);if(sel===b.k)sel=null}else{say('Drop it on the grid');R.log('build_reject',{m:mode,k:b.k,why:'off_grid'})}}else{sel=sel===b.k?null:b.k;J.sfx('tap')}return}
+  if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked())return;
   for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h&&Math.abs(d.x-p.x)<30&&Math.abs(d.y-p.y)<30){if((!J.locked()&&d.t>=modeAt)||b.always){J.sfx('tap');b.cb(p)}return}
   if(d.used)return;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){gesture(dx<0?'L':'R');return}if(dy<-26){gesture('J');return}queue.push('J');return}
@@ -151,7 +151,7 @@ function gesture(a){if(mode==='run'&&!paused)queue.push(a)}
 // ---------- state ----------
 let mode='boot',run=null,log=[],target=null,lastLog=null,banner=null,flash=0,paused=false,firstTap=null,firstResult=null,result=null;
 let modeAt=0,koShown=0,mine=clone(MINE),picks=3,offers=[],sel=null,report=null,watch=null,patchRow=-1,patched=false,ftue=false,hint=null,nearRow=-1,nearFlag=false,lastRowSeen=-1,victimAnim=0,unlockMsg=null,clipEnd=0;
-function setMode(m){mode=m;modeAt=performance.now();bdrag=null;pendRm=null;validCache={};toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
+function setMode(m){mode=m;modeAt=performance.now();if(m!=='run'&&m!=='dreplay'&&m!=='replay')paused=false;bdrag=null;pendRm=null;validCache={};toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
 function say(msg,ms){toast={msg,until:performance.now()+(ms||1800)}}
 function setPause(v){if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')return;if(v===paused)return;paused=v;holdKeys={};queue=[];R.log(v?'pause':'resume',{m:mode});J.lock(300)}
 J.onPause=()=>{holdKeys={};if(mode==='run')setPause(true);else if((mode==='dreplay'||mode==='replay')&&!paused){paused=true;R.log('pause',{m:mode})}};
