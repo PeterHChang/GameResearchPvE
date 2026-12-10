@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top two: Gauntlet and Drop Duel</title>
+<meta name="claude:search" content="Full game design documents for two mobile games chosen as the most likely to go viral: Gauntlet, an async build-and-raid trap runner, and Drop Duel, a real-time split-screen sabotage race. Covers mechanics, trap and item stat tables, progression, economy, pricing, revenue and LTV models, retention targets, live-ops plans, reviewer sign-off and the studio direction.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE a greenlight dossier: plain, exact, honest about odds.
+   IDEA the studio's design bible, bound in the same cocoa covers as the arcade hub.
+   PICTURE the direction band up top; long tables below in calm panels.
+   COLOUR cocoa ground band, sand paper, tomato for Gauntlet, orange for Drop Duel, gold accents.
+   TYPE Lilita One headings, Nunito body. LAYOUT sticky section links, one readable column, tables scroll on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6ead8,#21150f);--panel:light-dark(#fffaf1,#2e1f17);--ink:light-dark(#2b1b17,#f6ead8);--soft:light-dark(#6d5547,#c9b3a3);--line:light-dark(#e6d3bb,#4a3528);--gold:#ffcf3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.wrap{max-width:1000px;margin:0 auto}
+h1,h2,h3{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4.5vw,46px);margin:0 0 12px}h2{font-size:28px;margin:36px 0 10px}h3{font-size:21px;margin:24px 0 8px}
+p,li{max-width:75ch}
+.top{background:#2b1b17;color:#f6ead8}.top a.back{color:var(--gold);font-weight:900}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px max(5vw,16px);background:var(--panel);border-bottom:2px solid var(--line)}
+nav a{flex:none;font-weight:900;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:16px;background:var(--bg)}
+nav a:focus-visible,nav a:hover{outline:2px solid #e8453c}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:64px}
+.doc:nth-child(even){background:var(--panel)}
+.doc#gauntlet h1{color:#e8453c}.doc#drop-duel h1{color:#ff6a2b}
+.scroll{overflow-x:auto;margin:10px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--soft);font-weight:900;white-space:nowrap}
+td{min-width:7ch}
+code{overflow-wrap:anywhere;background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px}
+pre{overflow-x:auto;background:var(--bg);padding:12px;border-radius:10px}pre code{background:none}
+strong{font-weight:900}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+<header class="band top"><div class="wrap"><p><a class="back" href="index.html">&larr; Demos hub</a></p>
+<h1>Top two: Gauntlet leads, Drop Duel opens the door</h1>
+<p>Picked independently by the investor and player reviewers, expanded into full design documents and revised after their review. All numbers are design values or labelled estimates. Nothing has been measured with players yet.</p></div></header>
+<nav aria-label="Sections"><a href="#direction">The direction</a><a href="#signoff">Sign-off</a><a href="#gauntlet">Gauntlet GDD</a><a href="#drop-duel">Drop Duel GDD</a></nav>
+<section class="band doc" id="direction"><div class="wrap"><h1 id="direction-top">The direction (studio + Investor + Player)</h1>
+<h2>In one sentence</h2>
+<p><strong>Gauntlet is the funded lead: an async build-and-raid trap runner where your gauntlet is your persistent, public identity. Drop Duel is the cheap, clippable front door: a 60-second real-time sabotage race, funded only to $100K until its sharing rate is measured, and folded into Gauntlet as a mode if its D7 is under 10%. Both share one account and wardrobe. Echo Arena is cut as a standalone and returns as a Gauntlet mode at M5. Money only ever buys looks.</strong></p>
+<h2>Why these two (round-4 rankings, independent)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Investor viral / D30 / money</th>
+<th>Player install / share / D30 / pay</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gauntlet</td>
+<td>7 / 6 / 7</td>
+<td>7 / 8 / 6 / 6</td>
+<td>#1 both: owned identity + revenge loop = retention; flex cosmetics = monetization</td>
+</tr>
+<tr>
+<td>Drop Duel</td>
+<td>6 / 4 / 5</td>
+<td>8 / 7 / 4 / 5</td>
+<td>#2 both: best 3-second ad; weak D30 alone</td>
+</tr>
+<tr>
+<td>Echo Arena</td>
+<td>5 / 4 / 5</td>
+<td>7 / 6 / 4 / 4</td>
+<td>Cut as standalone; Gauntlet M5 mode</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Headline stats (v1.2 design values; nothing is measured yet)</h2>
+<p>Status: <strong>both reviewers APPROVE WITH CONDITIONS</strong> (doc 16).
+| | Gauntlet | Drop Duel |
+|---|---|---|
+| Session / match | 2.5-4 min / 8-12 s runs | ~5 min / ~75 s matches |
+| Retention gates D1 / D7 / D30 | 38 / 14 / 5% | 40 / 12 / 3.5% |
+| Market median D1 / D7 / D30 | 22 / &lt;4 / &lt;1% | same |
+| Signature KPI | ≥4 victims per gauntlet per day; ≥45% open the defense report | ≥55% rematch rate |
+| Content | 13 traps + boss trap, 6 runners (sidegrades), 120 campaign levels | 16 items, 6-slot Chute Deck |
+| K (conservative model) | ≈ 0.18 | ≈ 0.16 |
+| Gross / net ARPDAU | $0.089 / $0.064 | $0.050 / $0.036 |
+| LTV180 gross / net | $0.70 / $0.51 | $0.30 / $0.21 |
+| Max paid CPI (net LTV180 ≥ 1.5x CPI) | ≈ $0.34 | ≈ $0.14 |
+| Funding | $150K now; $500K scale at measured K ≥ 0.25 or net LTV ≥ 1.5x CPI; $900K ceiling | $100K cap until closed-beta K is measured |</p>
+<h2>The uncomfortable truth the numbers show</h2>
+<p>On conservative assumptions, neither game reaches the K ≥ 0.25 gate, and neither pays back tier-1 paid installs.
+- 2M downloads in 7 months therefore depends on one of two things:
+  - a breakout creator or KO-cam clip, or
+  - cheap tier-2/3 paid installs at a scale of roughly 1M+.
+- The plan is built to find that out for <strong>$250K</strong> (Gauntlet $150K + Drop Duel $100K) before anyone spends the scale tranche.</p>
+<h2>Benchmarks used (Dec 2026)</h2>
+<ul>
+<li>Retention medians and top 10%: GameAnalytics 2026 via Game Dev Reports / InvestGame.</li>
+<li>Daily payer conversion is about 1% of DAU in top-15% games; ARPDAU casual is $0.10-0.30 blended (Playio, MWM).</li>
+<li>Battle-pass buyers: 8-20% of actives (unverified secondary sources), so we plan 3-4%.</li>
+<li>Rewarded video eCPM: US about $16-20, global blended lower, so we plan $10.</li>
+<li>Sessions: Clash Royale about 4/day x 14 min; Brawl Stars about 4/day x 22 min (third-party trackers).</li>
+</ul></div></section><section class="band doc" id="signoff"><div class="wrap"><h1 id="signoff-top">Round 6: Final sign-off on the direction and GDDs</h1>
+<p>Both reviewers: <strong>APPROVE WITH CONDITIONS</strong>. All conditions below are applied in GDD v1.2.</p>
+<h2>Investor</h2>
+<ul>
+<li><strong>Disagrees with the player:</strong></li>
+<li>"60% would install from the cross-promo card" is stated intent; it usually converts at 5-10% of the stated figure, so the ~$0.01-0.02 valuation stands.</li>
+<li>Keeps the $49/$99 packs (whales are 1-2% of payers and ~30-40% of revenue), with no countdowns, a published bonus ladder and an opt-in monthly spend limit.</li>
+<li>The Fair Play Promise is scoped to retries, slots, rerolls and power, not a ban on future convenience SKUs.</li>
+<li><strong>Accepts:</strong></li>
+<li>the loot taper (better than his hard cap)</li>
+<li>the ghost at 8 s (the &lt;25% ghost-exposure rule guards the fold-in test)</li>
+<li><strong>Verified all six round-5 fixes.</strong> Remaining fixes, now applied:</li>
+<li>a clear after a prior fail pays 75% trophies</li>
+<li>victims = unique raiders' first fails</li>
+<li>the risk table now says 40 serves</li>
+<li>the Week Pass is underwritten at 0.7%</li>
+<li><strong>Conditions:</strong></li>
+<li>$250K only ($150K Gauntlet, $100K Drop Duel).</li>
+<li>Scale only on measured K ≥ 0.25 or net LTV180 ≥ 1.5x actual CPI.</li>
+<li>Fold-in test measured on cohorts with &lt;25% ghost exposure.</li>
+<li><strong>Odds:</strong> "Honest odds on 2M in 7 months remain low and depend on a breakout clip or cheap tier-2/3 volume."</li>
+</ul>
+<h2>Player</h2>
+<ul>
+<li><strong>Accepts:</strong></li>
+<li>The harder gauntlets (45-60% clear): "a gauntlet nobody dies in is a dead hook". The FTUE raid stays at 85% and the loss-streak easier target is kept.</li>
+<li>Pass gems 600 → 300: "I buy the pass for the skin, the theme and the finisher."</li>
+<li>The 800/month free-gem cap, if shown with a visible meter.</li>
+<li>The $0.99 Week Pass, if shown honestly beside the 30-day pass.</li>
+<li>Would buy KO-cam frames and fling trails.</li>
+<li>"The honest K numbers (0.16-0.18) make me trust the rest of the doc more."</li>
+<li><strong>Conditions honoured:</strong></li>
+<li>loot cap / first clear (yes)</li>
+<li>ghost at 8 s + labelled WARM-UP GHOST (yes)</li>
+<li>Party Chute friends-only at launch (yes)</li>
+<li>weekly events in weeks 1-4 (now yes in v1.2)</li>
+<li>Fair Play Promise (yes)</li>
+<li><strong>Final conditions:</strong></li>
+<li>the promise word for word in the shipped build</li>
+<li>the gem cap and Week Pass shown honestly in the UI</li>
+<li>a new trap or event each of the first 4 weeks</li>
+<li>test with real people before scaling</li>
+<li><strong>Verdict:</strong> "I'd tell my Discord about the Drop Duel clip first. I'd still be playing Gauntlet in a month if my report shows actual victims."</li>
+</ul></div></section><section class="band doc" id="gauntlet"><div class="wrap"><h1 id="gauntlet-top">GAUNTLET: Game Design Document v1.2 (Lead title)</h1>
+<p>Status: v1.2, APPROVED WITH CONDITIONS by Investor + Player (round 6, doc 16). Reviews in docs 14, 15. All numbers are <strong>design values</strong> (tunable), not measured data. Market benchmarks are cited in doc 13.</p>
+<h2>0. One-line and pillars</h2>
+<p><strong>Build a one-screen trap run that defends while you sleep; raid everyone else's with one thumb.</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Meaning</th>
+<th>Design test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Mine</td>
+<td>Your gauntlet is a persistent, public thing with a record</td>
+<td>Players can name, theme and show off their gauntlet and its victim count</td>
+</tr>
+<tr>
+<td>2. Mean &amp; clever</td>
+<td>The joy is a trap you placed getting a real person</td>
+<td>Every login shows who died to what, with replays</td>
+</tr>
+<tr>
+<td>3. Fair</td>
+<td>Skill and creativity win; money never does</td>
+<td>Nothing purchasable changes a raid or defense outcome</td>
+</tr>
+<tr>
+<td>4. Snack, then binge</td>
+<td>8-12 s runs, 3 min sessions, deep weekly goals</td>
+<td>First PvP result &lt; 90 s; 3-task daily &lt; 3 min</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fair Play Promise (published in-game and on the store page, a player condition):</strong>
+- Retries, build slots and Draft rerolls stay free or coin-only forever.
+- Nothing bought changes a raid or defense outcome.
+- Bots are always labelled before the fight.
+- Exclusive cosmetics are never removed retroactively.
+- Scope (investor condition): this promise covers retries, build slots, rerolls and power. It is not a ban on future cosmetic or convenience SKUs that leave outcomes untouched.</p>
+<h3>v1.1 change log (from round-5 review)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>From → To</th>
+<th>Asked by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bot validation bar</td>
+<td>clear with ≥2 hearts → ≥1 heart; target human clear rate 45-60% on EVEN</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Victims gate</td>
+<td>none → median ≥4 victims/gauntlet/day + near-miss lines</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Trophy rule</td>
+<td>first ATTEMPT per target/day counts → first CLEAR counts; only the first fail costs trophies</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>Loot cap</td>
+<td>hard stop at 25 clears → full coins for clears 1-15, 50% for 16-40, 20% after; never a stop</td>
+<td>Player + Investor compromise</td>
+</tr>
+<tr>
+<td>Serve cap / band</td>
+<td>25/day, ±150 → 40/day, ±250 while DAU &lt; 20K; demand planned at ≤12 raids/DAU</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Rookie report seeding</td>
+<td>none → new gauntlets served +50% for 7 days</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>Unlocks</td>
+<td>Trophy Road only → Trophy Road (peak trophies) OR Discovery Track (player level); all traps by L20 ≈ D28</td>
+<td>Investor + Player</td>
+</tr>
+<tr>
+<td>Level curve</td>
+<td>200·L^1.35 → 80·L^1.1</td>
+<td>consequence of the above</td>
+</tr>
+<tr>
+<td>Premium pass gems</td>
+<td>600 → 300</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Bundles</td>
+<td>$9.99 ≈ 2,400 gem value → $9.99 ≈ 1,500 value + $14.99 Full Set</td>
+<td>Investor (+ player wants full sets)</td>
+</tr>
+<tr>
+<td>Free gems</td>
+<td>uncapped → account-wide cap 800/month across both titles</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Bazaar rotation</td>
+<td>24 h → 72 h with a published schedule</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>K model</td>
+<td>clip 1.5 installs/export → 0.3; total 0.24 → 0.18</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>LTV</td>
+<td>gross → net of 30% store fee</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> clear after a prior fail</td>
+<td>full trophies → 75% trophies; victims = unique raiders' first fails only; badge = first-attempt clear rate</td>
+<td>Investor (round 6)</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> weeks 1-4</td>
+<td>each week ships a new trap, runner or event</td>
+<td>Player (round 6)</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> gem cap UI</td>
+<td>hidden → visible monthly free-gem meter</td>
+<td>Player (round 6)</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> $49.99/$99.99 packs</td>
+<td>kept; no countdowns, published bonus ladder, opt-in monthly spend limit in settings</td>
+<td>Investor vs Player compromise</td>
+</tr>
+</tbody>
+</table></div>
+<h2>1. Core loop and timings</h2>
+<pre><code>RAID (8-12 s run) ──► LOOT + TROPHIES ──► BUILD/PATCH (30-60 s) ──► DEFEND offline
+      ▲                                                                   │
+      └──────── REVENGE queue / DEFENSE REPORT / FRIEND CHALLENGE ◄────────┘
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Length</th>
+<th>Frequency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Micro: one raid run</td>
+<td>8-12 s (12-18 rows at 2.0 rows/s + approach)</td>
+<td>5-8 per session</td>
+</tr>
+<tr>
+<td>Session: raids + report + patch</td>
+<td>2.5-4 min</td>
+<td>4-5 sessions/day target (Clash Royale benchmark ~4/day)</td>
+</tr>
+<tr>
+<td>Daily: quests, Daily Gauntlet, chest, revenge</td>
+<td>~12-25 min total</td>
+<td>daily</td>
+</tr>
+<tr>
+<td>Weekly: micro-season, clan boss</td>
+<td>7 days</td>
+<td>weekly reset Monday 00:00 local server region</td>
+</tr>
+<tr>
+<td>Monthly: pass + theme "Era"</td>
+<td>30 days</td>
+<td>monthly</td>
+</tr>
+</tbody>
+</table></div>
+<h2>2. Controls and runner physics</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Swipe left/right</td>
+<td>Change lane (3 lanes)</td>
+</tr>
+<tr>
+<td>Tap or swipe up</td>
+<td>Jump</td>
+</tr>
+<tr>
+<td>Double-tap</td>
+<td>Runner ability (if the equipped runner has one)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Stat (default runner "Pip")</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forward speed</td>
+<td>2.0 rows/s (auto-run, never stops voluntarily)</td>
+</tr>
+<tr>
+<td>Lane switch time</td>
+<td>0.12 s</td>
+</tr>
+<tr>
+<td>Jump airtime</td>
+<td>0.55 s (clears 1.1 rows)</td>
+</tr>
+<tr>
+<td>Hearts</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Post-hit invulnerability</td>
+<td>0.8 s, with 45% speed for the first 0.3 s</td>
+</tr>
+<tr>
+<td>Hitbox</td>
+<td>0.4 lane wide, 0.25 row deep</td>
+</tr>
+<tr>
+<td>Determinism</td>
+<td>Fixed 60 Hz simulation; the input log fully reproduces a run (replays, anti-cheat, clip export)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3. Raid rules</h2>
+<ul>
+<li><strong>Raid Board:</strong> always 5 slots, with a free refresh at any time and no energy:</li>
+<li>EASIER (-150 trophy band, rewards x0.8)</li>
+<li>EVEN</li>
+<li>HARDER (+150, rewards x1.3)</li>
+<li>REVENGE (top of queue)</li>
+<li>FRIEND (a friend's gauntlet, unranked unless both opt in)</li>
+<li><strong>Opponent label:</strong> every target shows <code>RECORDED · &lt;name&gt; · built &lt;age&gt; ago · clear rate &lt;x&gt;%</code>.</li>
+<li><strong>Stars:</strong> clear with 3/2/1 hearts = 3/2/1 stars. Failing = 0.</li>
+<li><strong>Retry:</strong> free and unlimited.</li>
+<li>Only your FIRST FAIL on a target costs trophies.</li>
+<li>Your first CLEAR of that target that day earns full trophies and coins on a first attempt, or 75% trophies if you failed it earlier that day.</li>
+<li>Victims count only each raider's FIRST fail, so retry-grinding can't inflate a defender's counter. The public "clear rate" badge is the first-attempt clear rate.</li>
+<li>After that the target retires from your board for 24 h.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Attacker trophies</th>
+<th>Defender trophies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clear</td>
+<td><code>clamp(20 + (Td - Ta)/20, 8, 40)</code> x star factor (1★ 0.8, 2★ 0.9, 3★ 1.0)</td>
+<td><code>-0.5 x attacker gain</code></td>
+</tr>
+<tr>
+<td>Fail</td>
+<td><code>-clamp(12 - (Td - Ta)/40, 4, 20)</code></td>
+<td><code>+clamp(4 + (Ta - Td)/50, 2, 8)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Defender protections</strong>
+- Daily defense trophy loss is capped at -60.
+- 3 breaches within 8 h gives an 8 h shield. Raiding others does NOT break the shield; raiding is the core loop.
+- Each gauntlet is served to at most 40 raiders/day, which stops farming.
+- New gauntlets are served +50% for their first 7 days so a rookie's defense report is never empty.
+- New players get a 48 h rookie shield against raiders 300+ trophies above them.</p>
+<p><strong>Coins</strong>
+- Per clear: <code>40 x league multiplier (1.0 Sand … 3.0 Champion) x (0.6 + 0.2 x stars)</code>.
+- Coins taper instead of a hard stop: full coins for clears 1-15, 50% for 16-40, 20% after. Trophies always count; there is never a stop.
+- Defenders lose no coins, only trophies. There is no feel-bad resource loss.</p>
+<p><strong>Victim bounty:</strong> 6 coins per raider your gauntlet kills, banked in your Vault (cap 300/day), collected on next login. This is the daily-open hook.</p>
+<h2>4. Building a gauntlet</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>League</th>
+<th>Trophies</th>
+<th>Grid rows</th>
+<th>Build Points (BP)</th>
+<th>Max row-traps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sand</td>
+<td>0-399</td>
+<td>12</td>
+<td>10</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Clay</td>
+<td>400-799</td>
+<td>13</td>
+<td>12</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Stone</td>
+<td>800-1,199</td>
+<td>14</td>
+<td>14</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Bronze</td>
+<td>1,200-1,799</td>
+<td>15</td>
+<td>16</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Silver</td>
+<td>1,800-2,499</td>
+<td>16</td>
+<td>18</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Gold</td>
+<td>2,500-3,299</td>
+<td>16</td>
+<td>20</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Obsidian</td>
+<td>3,300-4,199</td>
+<td>17</td>
+<td>22</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Crystal</td>
+<td>4,200-5,199</td>
+<td>17</td>
+<td>24</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Champion</td>
+<td>5,200+</td>
+<td>18</td>
+<td>26</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Legend</td>
+<td>top 1,000 global</td>
+<td>18</td>
+<td>26</td>
+<td>7</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Validity rules</strong> (checked live while building):
+1. No row may be fully blocked; three walls in one row is impossible.
+2. At most 2 row-traps in adjacent rows.
+3. A trap may cover at most 70% of rows.
+4. <strong>Bot clear check:</strong> a perfect-input bot must clear the gauntlet with at least 1 heart. Failing placements are rejected with "Bot couldn't clear that. Unfair, so blocked."
+   - The builder shows a predicted human clear rate.
+   - The design target is 45-60% on EVEN targets, which yields a median of 4+ victims per gauntlet per day.
+5. After publishing, if the human clear rate is under 2% across 200+ raids, the gauntlet is auto-flagged and served less (troll filter). It is never deleted.</p>
+<p><strong>First gauntlet:</strong>
+- Auto-built from 1 of 6 curated templates, which the player can tweak in 60 s.
+- The player never has to clear it themselves.
+- It is published immediately so the D1 defense report exists.</p>
+<h2>5. Trap roster (launch 13 + 1 boss trap)</h2>
+<p>Traps have <strong>no levels</strong> and are never sold. Mastery adds cosmetic frames only.</p>
+<p>Each trap unlocks at its Trophy Road league (keyed to PEAK trophies, so a weekly reset never takes one away) OR on the <strong>Discovery Track</strong> (one trap every player level from L4 to L20), whichever comes first. Every player has all 13 traps by about day 28, whatever their skill.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Trap</th>
+<th>Footprint</th>
+<th>BP</th>
+<th>Effect on hit</th>
+<th>Counter</th>
+<th>Timing</th>
+<th>Unlocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Spikes</td>
+<td>cell</td>
+<td>1</td>
+<td>-1 heart</td>
+<td>Jump</td>
+<td>static</td>
+<td>Sand (start)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Wall</td>
+<td>cell</td>
+<td>1</td>
+<td>-1 heart</td>
+<td>Switch lane</td>
+<td>static</td>
+<td>Sand (start)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Crusher</td>
+<td>cell</td>
+<td>2</td>
+<td>-1 heart</td>
+<td>Time it / switch</td>
+<td>1.25 s cycle, 35% down</td>
+<td>Sand (start)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Laser</td>
+<td>row</td>
+<td>3</td>
+<td>-1 heart</td>
+<td>Jump when lit</td>
+<td>1.67 s cycle, 50% on</td>
+<td>Sand 150</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Saw</td>
+<td>row</td>
+<td>3</td>
+<td>-1 heart</td>
+<td>Read the sweep</td>
+<td>2.4 s period, sweeps all 3 lanes</td>
+<td>Clay</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Arrow Turret</td>
+<td>cell (fires down lane)</td>
+<td>2</td>
+<td>-1 heart</td>
+<td>Switch lane when it glows</td>
+<td>bolt every 1.5 s, 0.3 s tell</td>
+<td>Stone</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Pit</td>
+<td>cell</td>
+<td>2</td>
+<td>-1 heart, respawn 1 row back</td>
+<td>Jump (no landing inside)</td>
+<td>static</td>
+<td>Stone 1,000</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Oil Slick</td>
+<td>cell</td>
+<td>1</td>
+<td>No damage; swipes inverted 1.0 s</td>
+<td>Jump or avoid</td>
+<td>static</td>
+<td>Bronze</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Spring Pad</td>
+<td>cell</td>
+<td>1</td>
+<td>Launches +2 rows (can bounce you into traps)</td>
+<td>Avoid or use</td>
+<td>static</td>
+<td>Bronze 1,500</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Flame Jet</td>
+<td>cell</td>
+<td>2</td>
+<td>-1 heart; jump does NOT avoid</td>
+<td>Time it</td>
+<td>0.6 s burn / 2.0 s</td>
+<td>Silver</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Magnet</td>
+<td>row</td>
+<td>2</td>
+<td>Pulls toward centre lane at 0.8 lanes/s</td>
+<td>Fight with swipes</td>
+<td>constant</td>
+<td>Gold</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Mirror Gate</td>
+<td>row</td>
+<td>3</td>
+<td>Swaps left/right lane on pass</td>
+<td>Pre-position</td>
+<td>static</td>
+<td>Obsidian</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Ghost Doors</td>
+<td>cell group (row)</td>
+<td>2</td>
+<td>2 of 3 lanes closed, cycles</td>
+<td>Time it</td>
+<td>1.2 s cycle</td>
+<td>Crystal</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Guardian (boss)</td>
+<td>2 rows</td>
+<td>5</td>
+<td>Chases your lane at 0.6 lanes/s; -1 heart</td>
+<td>Feint and switch late</td>
+<td>1 per gauntlet</td>
+<td>Champion</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cadence:</strong> a new trap or a new runner every 2 weeks, alternating. Each new trap forces a rebuild, which the player confirmed is a retention driver.</p>
+<h2>6. Runner roster (sidegrades, earned only)</h2>
+<p>Each runner has strengths and weaknesses. All are unlocked on the Trophy Road and none are for sale; only skins are sold.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Runner</th>
+<th>Hearts</th>
+<th>Speed</th>
+<th>Lane switch</th>
+<th>Jump</th>
+<th>Ability (double-tap)</th>
+<th>Unlock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pip</td>
+<td>3</td>
+<td>100%</td>
+<td>0.12 s</td>
+<td>0.55 s</td>
+<td>none</td>
+<td>start</td>
+</tr>
+<tr>
+<td>Bruno</td>
+<td>4</td>
+<td>92%</td>
+<td>0.14 s</td>
+<td>0.50 s</td>
+<td>none</td>
+<td>Clay</td>
+</tr>
+<tr>
+<td>Zip</td>
+<td>3</td>
+<td>108%</td>
+<td>0.08 s</td>
+<td>0.50 s</td>
+<td>none</td>
+<td>Stone</td>
+</tr>
+<tr>
+<td>Hop</td>
+<td>3</td>
+<td>100%</td>
+<td>0.15 s</td>
+<td>0.70 s</td>
+<td>none</td>
+<td>Bronze</td>
+</tr>
+<tr>
+<td>Wisp</td>
+<td>2</td>
+<td>100%</td>
+<td>0.12 s</td>
+<td>0.55 s</td>
+<td>Phase through 1 trap, 0.4 s, once per run</td>
+<td>Silver</td>
+</tr>
+<tr>
+<td>Gadget</td>
+<td>3</td>
+<td>96%</td>
+<td>0.12 s</td>
+<td>0.55 s</td>
+<td>Hazard timing tells show 0.2 s earlier (passive)</td>
+<td>Gold</td>
+</tr>
+<tr>
+<td>Echo (M5)</td>
+<td>3</td>
+<td>100%</td>
+<td>0.12 s</td>
+<td>0.55 s</td>
+<td>Echo Runner mode only (§9)</td>
+<td>M5 event</td>
+</tr>
+</tbody>
+</table></div>
+<p>Balance target: each runner's ranked clear rate within ±3 points of Pip's at every league. Rebalanced every 2 weeks.</p>
+<h2>7. Modes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Type</th>
+<th>Length</th>
+<th>Ladder?</th>
+<th>Launch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ranked Raid</td>
+<td>async PvP vs recorded gauntlets</td>
+<td>8-12 s run</td>
+<td>Trophies</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Revenge</td>
+<td>Raid the gauntlet that beat you</td>
+<td>8-12 s</td>
+<td>Trophies, 2x on Revenge Weekend</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Friend Challenge</td>
+<td>Deep-link run of a friend's gauntlet; no install needed via App Clip / Instant App</td>
+<td>8-12 s</td>
+<td>H2H record</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td><strong>Daily Gauntlet</strong></td>
+<td>One global layout per day; one counted attempt, unlimited practice; shareable result card (<code>Gauntlet #142 ♥♥♡ 7.4s</code>)</td>
+<td>10 s</td>
+<td>Daily board</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Campaign (PvE)</td>
+<td>8 temples x 15 designed gauntlets = 120 levels, 3 stars each</td>
+<td>10-20 s</td>
+<td>Stars</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Clan Boss Gauntlet</td>
+<td>Weekly co-op: 3-stage, 40-row mega gauntlet; each member's distance = damage</td>
+<td>30-60 s</td>
+<td>Clan tiers</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>Draft Gauntlet event</td>
+<td>Wed-Thu: build from a random trap draft (3 offers, keep 1, x6), separate ladder</td>
+<td>3 min</td>
+<td>Event board</td>
+<td>M1</td>
+</tr>
+<tr>
+<td>Echo Runner</td>
+<td>3 attempts on one gauntlet; earlier attempts replay as ghosts that hold plates/doors</td>
+<td>30 s</td>
+<td>Event</td>
+<td>M5 (Echo Arena tech)</td>
+</tr>
+<tr>
+<td>Clan Wars</td>
+<td>Clan vs clan, each member's gauntlet defends</td>
+<td>48 h</td>
+<td>Clan ladder</td>
+<td>M3</td>
+</tr>
+<tr>
+<td>Live Ranked Race</td>
+<td>2 players race the same gauntlet in real time</td>
+<td>12 s</td>
+<td>Separate</td>
+<td>M4</td>
+</tr>
+</tbody>
+</table></div>
+<h2>8. Progression</h2>
+<p><strong>Player level</strong>
+- XP: 10 per raid, 25 per clear, 5 per victim, 100 per quest.
+- Level curve: <code>XP_to_next = 80 x level^1.1</code>.
+  - An active player earns about 725 XP/day, reaching L20 around day 28 and L60 (year-1 cap) around day 285.
+  - Discovery Track: traps L4-L20, runners at L6/L10/L14/L18.
+- Unlocks: friends at L2, clans at L5, Draft event at L8, creator profile at L10.</p>
+<p><strong>Trophy Road (0 → 6,000):</strong> keyed to peak trophies, so it is never lost on a reset. 60 milestones, one every 100 trophies. Rewards are:
+- 13 traps
+- 5 runners
+- 2,400 coins total
+- 600 gems total
+- 18 cosmetics</p>
+<p>There is no paid track on the Trophy Road.</p>
+<p><strong>Micro-season (7 days)</strong>
+- Monday soft reset: trophies above 1,000 become <code>1,000 + 0.6 x (excess)</code>.
+- Season rewards by peak league: Sand 10 gems … Champion 150 gems + animated season badge.</p>
+<p><strong>Creator profile:</strong>
+- lifetime victims
+- best trap (most kills)
+- hall of fame (top 5 replays)
+- gauntlet "clear rate"
+- featured-shelf badges</p>
+<h2>9. Social and viral systems</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>How it works</th>
+<th>Retention / viral role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Defense report</td>
+<td>On login: victims, near-misses ("3 raiders died one row short"), who cleared, replays of each, bounty collect</td>
+<td>Daily open hook (investor KPI: ≥45% of D1+ open it next day)</td>
+</tr>
+<tr>
+<td>Revenge queue</td>
+<td>Push: "Dex beat your gauntlet. Take revenge." Opens straight into Dex's gauntlet</td>
+<td>Re-engagement push with a real reason</td>
+</tr>
+<tr>
+<td>Patch</td>
+<td>After any breach: replay + weakest row highlighted + free re-place</td>
+<td>Turns losses into play, not frustration</td>
+</tr>
+<tr>
+<td>Friend H2H</td>
+<td>Lifetime record vs each friend, one-tap rematch</td>
+<td>Brawl Stars-style friend glue</td>
+</tr>
+<tr>
+<td>Challenge links</td>
+<td>"Beat my gauntlet in under 20 s": playable without installing (App Clip / Instant App), install to save</td>
+<td>Main K driver</td>
+</tr>
+<tr>
+<td>Clip export</td>
+<td>Auto 9:16 replay of best kill/clear with victim counter overlay, one tap to TikTok/Shorts/Reels</td>
+<td>Organic UA</td>
+</tr>
+<tr>
+<td>Daily Gauntlet card</td>
+<td>Text grid share, Wordle-style</td>
+<td>Low-friction daily share</td>
+</tr>
+<tr>
+<td>Clans (30)</td>
+<td>Clan boss, clan chest, donations of cosmetic shards, clan wars</td>
+<td>D30+ retention (Kingdom Clash: PvP + bosses hold month+ players)</td>
+</tr>
+<tr>
+<td>Featured shelf</td>
+<td>Weekly "most victims" builds, curated by staff</td>
+<td>Status, creator retention</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Moderation:</strong>
+- UGC is served 70% curated/featured and 30% rating-matched.
+- Friend links bypass the queue for friends only.
+- Gauntlet names come from a preset word bank, so there is no free text in public.</p>
+<p><strong>K-factor model</strong> (installs per install within 30 days) [Guessing; to be measured in closed beta ≥500 players]
+| Channel | Sharers | Shares each | Installs per share | K |
+|---|---|---|---|---|
+| Challenge links | 25% | 3.0 | 0.12 | 0.090 |
+| Daily Gauntlet card | 10% | 2.0 | 0.15 | 0.030 |
+| Clip export to social | 5% | 1.0 | 0.3 (views to installs) | 0.015 |
+| Invite reward (both get a skin) | 8% | 1.0 | 0.6 | 0.048 |
+| <strong>Total</strong> | | | | <strong>≈ 0.18</strong> |</p>
+<p>This is below the investor's 0.25 scale gate. On conservative assumptions, Gauntlet reaches 0.25 only if a creator clip breaks out or link conversion beats 0.12. That is the single biggest unknown, so it is measured in the closed beta of 500+ players before any scale spend.</p>
+<h2>10. Retention design mapped to the curve</h2>
+<p>Targets come from the investor gate; the market median is D1 22% / D7 &lt;4% / D30 &lt;1%.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Target</th>
+<th>What the player meets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>n/a</td>
+<td>First raid result &lt; 90 s; auto-built gauntlet published; first Daily Gauntlet; push opt-in asked after the first victim, never before</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>≥38%</td>
+<td>Defense report with victims + bounty; revenge queue; daily chest; Bruno visible 3 wins away</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>~24%</td>
+<td>Clay league (≈20 clears); clan prompt at L5; first friend challenge reward</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>≥14%</td>
+<td>First season reset + rewards; Draft event; weekly clan boss</td>
+</tr>
+<tr>
+<td>D14</td>
+<td>~9%</td>
+<td>New trap drop forces rebuild; pass halfway</td>
+</tr>
+<tr>
+<td>D30</td>
+<td>≥5%</td>
+<td>Pass complete; Silver league; creator profile; theme ownership</td>
+</tr>
+<tr>
+<td>D90</td>
+<td>~2.5%</td>
+<td>Gold/Obsidian; featured shelf; Clan Wars; Echo mode</td>
+</tr>
+</tbody>
+</table></div>
+<p>Anti-churn rules:
+- No energy.
+- No timers on core play.
+- No defense coin loss.
+- A shield after 3 breaches.
+- A loss streak of 3 or more serves an EASIER target first.
+- Lapsed 3+ days: a "Welcome back" report summarises the victims you collected while away.</p>
+<h2>11. Economy</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Currency</th>
+<th>Earned by</th>
+<th>Spent on</th>
+<th>Purchasable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coins (soft)</td>
+<td>Clears, bounty, Trophy Road, pass free track</td>
+<td>Bazaar cosmetics (rotating), trap-skin crafting, Draft rerolls (event only)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Gems (hard)</td>
+<td>Trophy Road (600 total), free pass (300/mo), seasons (~160/mo), weekly quests (200/mo) ≈ <strong>650/month free</strong>, with an account-wide cap of 800/month across both titles</td>
+<td>Cosmetics, themes, finishers, emotes, name change</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Pass XP</td>
+<td>Quests, raids, victims, weekly missions</td>
+<td>Pass tiers only</td>
+<td>No (no tier skips)</td>
+</tr>
+<tr>
+<td>Clan Marks</td>
+<td>Clan boss damage, clan wars</td>
+<td>Clan banners, clan themes</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p>Coins faucet: ≈ 1,500-3,000/day for an active player. Sink: Bazaar items cost 2,000-8,000 coins and rotate every 72 h on a published schedule (no surprise FOMO).</p>
+<p>Gem value check: a free player earns about one Epic skin (900 gems) every 6 weeks. That keeps F2P goodwill without killing the reason to pay.</p>
+<h2>12. Monetization (no power, ever)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>SKU</th>
+<th>Price</th>
+<th>Contents</th>
+<th>Est. monthly buyers (% of MAU) [Guessing]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Starter Pack</td>
+<td>$1.99, once, first 72 h</td>
+<td>Rare runner skin, 300 gems, 2,000 coins</td>
+<td>1.5% of new installs</td>
+</tr>
+<tr>
+<td>Season Pass</td>
+<td>$4.99 / 30 days</td>
+<td>40 premium tiers: 8 cosmetics (runner skin, trap set, theme, finisher, emotes), 300 gems, animated badge</td>
+<td>4.0%</td>
+</tr>
+<tr>
+<td>Pass Deluxe</td>
+<td>$9.99 / 30 days</td>
+<td>Pass + exclusive animated theme + profile frame (no tier skips)</td>
+<td>0.6%</td>
+</tr>
+<tr>
+<td>Gem packs</td>
+<td>$0.99 / 4.99 / 9.99 / 19.99 / 49.99 / 99.99 → 80 / 450 / 950 / 2,000 / 5,300 / 11,000 gems; published bonus ladder, no countdown discounts, opt-in monthly spend limit</td>
+<td>Hard currency</td>
+<td>1.8% (avg $11)</td>
+</tr>
+<tr>
+<td>Theme bundle (calendar)</td>
+<td>$9.99</td>
+<td>Gauntlet theme + matching Rare runner skin (~1,500 gem value)</td>
+<td>0.8%</td>
+</tr>
+<tr>
+<td>Full Set (calendar)</td>
+<td>$14.99</td>
+<td>Theme + Epic runner + full trap set + finisher (~2,600 gem value)</td>
+<td>0.3%</td>
+</tr>
+<tr>
+<td>No-Ads Pass</td>
+<td>$2.99 / month</td>
+<td>Removes rewarded-ad prompts and grants their rewards as coins/cosmetic currency</td>
+<td>1.0%</td>
+</tr>
+<tr>
+<td>Rewarded video</td>
+<td>free</td>
+<td>4 placements, cap 4/day total: double daily chest, double bounty, campaign revive, campaign star chest. Never in or around PvP</td>
+<td>25% of DAU watch ~2.5/day</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cosmetic catalogue and prices (gems)</strong>
+- Runner skins: Rare 300 / Epic 900 / Legendary 1,800 (animated, custom victory sting).
+- Trap skin sets: 250 per trap.
+- Gauntlet themes (floor, walls, vault, music): 1,200.
+- <strong>Finishers</strong> (how raiders die in YOUR gauntlet, seen by everyone who fails it): 600.
+- Victim-counter flair: 400.
+- Emotes: 150.
+- Profile banners: 200.</p>
+<p><strong>Pass XP math</strong>
+- 40 tiers x 1,000 XP = 40,000 XP.
+- Daily earn: quests 750 + raids 20 each (cap 600) + victims 5 each (cap 150) ≈ 1,500/day, plus weekly missions 2,000 x 4.
+- About 25 min/day completes the pass around day 24. A 90-min/day player finishes with no purchase (player condition).</p>
+<p><strong>Revenue model per MAU-month</strong> [Guessing, replace with soft-launch data]
+| Line | Calc | $ / MAU / month |
+|---|---|---|
+| Season Pass | 4.0% x $4.99 | 0.200 |
+| Pass Deluxe | 0.6% x $9.99 | 0.060 |
+| Gems | 1.8% x $11 | 0.198 |
+| Theme bundles | 0.8% x $9.99 + 0.3% x $14.99 | 0.125 |
+| No-Ads | 1.0% x $2.99 | 0.030 |
+| Starter | ~0.5% of MAU x $1.99 | 0.010 |
+| Rewarded video | 0.625 views/DAU x $10 eCPM x 7.5 DAU-days | 0.047 |
+| <strong>Total (gross)</strong> | | <strong>≈ $0.67</strong> |
+| <strong>Total (net of 30% store fee on IAP)</strong> | 0.623 x 0.7 + 0.047 | <strong>≈ $0.48</strong> |</p>
+<p>At DAU/MAU 0.25:
+- <strong>Gross ARPDAU ≈ $0.089</strong>. The investor target is ≥ $0.08.
+- <strong>Net ARPDAU ≈ $0.064.</strong>
+- Revenue mix: pass 39%, gems/cosmetics 30%, bundles 19%, ads 7%, no-ads 4%, starter 1%.
+- Early cohorts run lower, because pass revenue builds from week 2.</p>
+<p><strong>LTV</strong> (power-law fit to D1 38% / D30 5%, exponent -0.596)
+- About 7.9 active days per install by D180 → <strong>LTV180 ≈ $0.70 gross / $0.51 net</strong>.
+- About 10.4 active days by D365 → <strong>LTV365 ≈ $0.92 gross / $0.67 net</strong>.
+- Implication: the investor's rule (net LTV180 ≥ 1.5x CPI) caps paid CPI at <strong>≈ $0.34</strong>, which means tier-2/3 geos or a breakout creative. Tier-1 paid UA does not pay back. Organic and viral installs are the business.</p>
+<h2>13. Matchmaking, anti-cheat, tech</h2>
+<ul>
+<li><strong>Async serving:</strong> targets from ±150 trophies (±250 while DAU &lt; 20K), preferring gauntlets edited within 72 h; 40 serves/day cap per gauntlet.</li>
+<li><strong>Pool math at 5K DAU:</strong> about 3.5K published gauntlets and demand planned at ≤12 raids/DAU = about 60K raids/day → about 17 raids per gauntlet/day. At a 45-60% fail rate that is a <strong>median of 5-8 victims/day</strong>, which meets the ≥4 gate. The pool is never thin; bots appear only at band extremes, labelled <code>PRACTICE RIVAL</code>, give 50% trophies, and make up under 15% of serves.</li>
+<li><strong>Anti-cheat:</strong> the server re-simulates every submitted input log (deterministic 60 Hz sim) before awarding trophies; invalid logs are void.</li>
+<li><strong>Tech:</strong></li>
+<li>Client: Unity or Godot.</li>
+<li>Backend: serverless async; real-time only from M4 (Live Race).</li>
+<li>Size: &lt; 150 MB download; challenge-link instant experience under the platform's App Clip / Instant App size cap.</li>
+</ul>
+<h2>14. FTUE (first 5 minutes)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Beat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00-0:10</td>
+<td>Logo, then straight into a run (no menus): "Swipe to dodge, tap to jump" over Mika's easy gauntlet (labelled RECORDED, sample)</td>
+</tr>
+<tr>
+<td>0:10-0:45</td>
+<td>Raid 1 clear (tuned to ~85% clear rate) → vault cracks, +28 trophies</td>
+</tr>
+<tr>
+<td>0:45-1:30</td>
+<td>"Your gauntlet": auto-built; place 1 trap from 3 offers; bot-validated; published</td>
+</tr>
+<tr>
+<td>1:30-2:30</td>
+<td>Raid 2 + 3 (EVEN targets); first fail shows the free retry</td>
+</tr>
+<tr>
+<td>2:30-3:30</td>
+<td>Simulated "first night" preview: 3 practice raiders run your gauntlet, one dies to your trap → "YOUR SAW GOT A RAIDER!" (labelled practice)</td>
+</tr>
+<tr>
+<td>3:30-5:00</td>
+<td>Daily Gauntlet intro, name your gauntlet, push opt-in ("We'll tell you who dies in it"), session ends with a reason to return</td>
+</tr>
+</tbody>
+</table></div>
+<h2>15. Live-ops calendar (first 12 weeks)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Content</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Launch Era "Sandstone": pass #1</td>
+<td>Launch Streak (7-day Daily Gauntlet streak → exclusive badge) + Revenge Weekend</td>
+</tr>
+<tr>
+<td>2</td>
+<td>New trap: Arrow Turret moves earlier for launch cohort</td>
+<td>Draft Gauntlet + Trap Spotlight (free ladder with the new trap)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>New runner: Hop</td>
+<td>Speedrun Week (fastest clears of featured gauntlets)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>New trap: Oil Slick</td>
+<td>Creator Cup (featured shelf)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Era 2 "Frostforge" pass + theme</td>
+<td>Revenge Weekend</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Runner rebalance + new trap: Spring Pad</td>
+<td>Draft Gauntlet</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Clans + Clan Boss weekly</td>
+<td>Clan launch event</td>
+</tr>
+<tr>
+<td>8</td>
+<td>New trap: Flame Jet</td>
+<td>Creator Cup</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Era 3 "Neon Vault"</td>
+<td>Revenge Weekend</td>
+</tr>
+<tr>
+<td>10</td>
+<td>New runner: Wisp</td>
+<td>Draft Gauntlet</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Clan Wars beta</td>
+<td>Clan Wars</td>
+</tr>
+<tr>
+<td>12</td>
+<td>New trap: Magnet</td>
+<td>Season of Champions (4-week ladder)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>16. KPIs and analytics events</h2>
+<ul>
+<li><strong>KPIs:</strong></li>
+<li>D1/D3/D7/D14/D30</li>
+<li>sessions/DAU (target 4)</li>
+<li>min/DAU (target 18)</li>
+<li>% opening defense report next day (≥45%)</li>
+<li>gauntlet ownership at D3 (≥60%)</li>
+<li>raids/session</li>
+<li>first-result time (p50 &lt; 75 s)</li>
+<li>K by channel</li>
+<li>payer conversion (≥2.5% by D30)</li>
+<li>ARPDAU (≥$0.08)</li>
+<li>pass completion rate</li>
+<li>% raids vs bots (&lt;15%)</li>
+<li><strong>Events:</strong></li>
+<li><code>raid_start/raid_end</code> (target_id, stars, hearts, duration, label_type)</li>
+<li><code>build_place</code> (trap, row, lane, bot_valid)</li>
+<li><code>report_open</code></li>
+<li><code>revenge_tap</code></li>
+<li><code>challenge_link_create/open/install</code></li>
+<li><code>clip_export</code></li>
+<li><code>daily_share</code></li>
+<li><code>pass_tier</code></li>
+<li><code>iap_view/iap_purchase</code> (sku)</li>
+<li><code>rv_offer/rv_complete</code> (placement)</li>
+<li><code>shield_on</code></li>
+<li><code>churn_signal</code> (3-loss streak)</li>
+</ul>
+<h2>17. Risks</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Likelihood</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raid fatigue (players feel farmed)</td>
+<td>Medium</td>
+<td>Loss cap -60/day, shield, 40 serves/day, no coin loss, patch tool, loss-streak → EASIER target, EVEN clear rate never below 45%</td>
+</tr>
+<tr>
+<td>Empty defense report for new players</td>
+<td>Medium</td>
+<td>1-heart bot bar, 45-60% clear target, rookie serve boost, near-miss lines</td>
+</tr>
+<tr>
+<td>UGC goes stale/trolly</td>
+<td>Medium</td>
+<td>70/30 curated mix, bot validation, &lt;2% clear-rate flag, featured shelf</td>
+</tr>
+<tr>
+<td>Cosmetic-only revenue too thin</td>
+<td>Medium-High</td>
+<td>Finishers &amp; themes are visible to OTHER players (flex sells); pass; bundle calendar; review at week 6</td>
+</tr>
+<tr>
+<td>Meta solves (one dominant build)</td>
+<td>Medium</td>
+<td>2-week trap cadence, Build Point caps, rebalance</td>
+</tr>
+<tr>
+<td>Async feels fake</td>
+<td>Low-Medium</td>
+<td>Real recorded gauntlets, explicit labels, live race at M4</td>
+</tr>
+<tr>
+<td>LTV ≈ CPI on paid</td>
+<td>High</td>
+<td>Organic and viral channels are the plan; paid only where net LTV180 ≥ 1.5x CPI (≈ $0.34 cap)</td>
+</tr>
+<tr>
+<td>K below 0.25 (model says ~0.18)</td>
+<td>High</td>
+<td>Closed-beta measurement before scale; App Clip challenge links; creator program</td>
+</tr>
+</tbody>
+</table></div></div></section><section class="band doc" id="drop-duel"><div class="wrap"><h1 id="drop-duel-top">DROP DUEL: Game Design Document v1.2 (second title / viral front door)</h1>
+<p>Status: v1.2, APPROVED WITH CONDITIONS by Investor + Player (round 6, doc 16). Funded only to $100K (creative test + closed beta) until K is measured. All numbers are <strong>design values</strong>, not measured data.</p>
+<h2>0. One-line, role and pillars</h2>
+<p><strong>A 60-second split-screen race where every few seconds three crates drop: keep one, fling one at your rival, the third bursts.</strong></p>
+<p><strong>Role in the portfolio:</strong>
+- It is the cheapest-to-acquire, most clippable title, and the front door to the studio's player base.
+- It shares an account and wardrobe with Gauntlet (§11).
+- <strong>Fold-in rule (pre-agreed with the investor):</strong> if D7 &lt; 10% at soft-launch week 6, Drop Duel becomes Gauntlet's "Sabotage Race" PvP mode.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Meaning</th>
+<th>Design test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Readable sabotage</td>
+<td>Who hit whom must be obvious with no text in 3 s</td>
+<td>Crates arc in the sender's colour; the target shows a "!" panic bubble</td>
+</tr>
+<tr>
+<td>2. Every drop is a decision</td>
+<td>Keep / fling / burn, plus where to aim</td>
+<td>No auto-play; hesitation is punished</td>
+</tr>
+<tr>
+<td>3. Fair chaos</td>
+<td>Randomness is shared, never one-sided</td>
+<td>Mirror drops: both players get the identical 3 crates</td>
+</tr>
+<tr>
+<td>4. Rivals, not strangers</td>
+<td>Friend H2H is the long-term reason to play</td>
+<td>One-tap rematch, lifetime record per friend</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fair Play Promise:</strong> same as Gauntlet (nothing bought changes a match; bots and ghosts always labelled).</p>
+<h3>v1.1 change log (from round-5 review)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>From → To</th>
+<th>Asked by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ghost offer</td>
+<td>12 s → 8 s; bands widen +100 every 3 s; queues pooled across soft-launch markets</td>
+<td>Player + Investor</td>
+</tr>
+<tr>
+<td>Loss-streak match</td>
+<td>silent -100 rating ghost → explicitly labelled "WARM-UP GHOST"</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>Drop pace</td>
+<td>every 5 s (9 standard drops) → every 4 s (11 standard drops), 3.2 s window</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>Deck clarity</td>
+<td>abstract rule → each crate has a stripe in its deck owner's colour; tutorial card at D3</td>
+<td>Player</td>
+</tr>
+<tr>
+<td>Unlocks</td>
+<td>Trophy league only → league (peak trophies) OR Discovery Track (player level); all 16 by ~D30</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Party Chute</td>
+<td>M2 → friends-only lobbies at launch; public matchmaking at M2</td>
+<td>Player vs Investor liquidity compromise</td>
+</tr>
+<tr>
+<td>Pass</td>
+<td>undefined XP → 30 tiers x 800 XP; + $0.99 Week Pass</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Hero SKUs</td>
+<td>crate skins → KO-cam frames + fling trails (visible in every clip)</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Gems revenue</td>
+<td>$0.135/MAU → $0.07/MAU haircut</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>K model</td>
+<td>clip 1.5 → 0.3 installs/export; 0.22 → 0.16 at launch</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>Cross-promo value</td>
+<td>+$0.08 → about +$0.01 per install</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td>LTV</td>
+<td>gross → net</td>
+<td>Investor</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> Week Pass underwriting</td>
+<td>1.5% → 0.7% weekly attach until measured</td>
+<td>Investor (round 6)</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> Week Pass UI</td>
+<td>shown side by side with the 30-day pass at honest per-day prices; no "you'd have saved" nags</td>
+<td>Player (round 6)</td>
+</tr>
+<tr>
+<td><strong>v1.2:</strong> gem cap UI</td>
+<td>visible monthly free-gem meter</td>
+<td>Player (round 6)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>1. Match flow</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Time</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matchmaking</td>
+<td>p50 &lt; 6 s peak</td>
+<td>Rating band ±100, widening +100 every 3 s; at 8 s offers a labelled GHOST match (§8)</td>
+</tr>
+<tr>
+<td>Deck reveal</td>
+<td>3 s</td>
+<td>Both players see each other's 6-item Chute Deck (bluff and counter-pick)</td>
+</tr>
+<tr>
+<td>Countdown</td>
+<td>3 s</td>
+<td>"3-2-1-DROP"</td>
+</tr>
+<tr>
+<td>Race</td>
+<td>~60 s (timeout 80 s)</td>
+<td>Track 3,600 m, base speed 60 m/s</td>
+</tr>
+<tr>
+<td>Standard drops</td>
+<td>t = 3, 7, 11 … 43 s</td>
+<td>Every 4 s, 3.2 s decision window: 11 drops</td>
+</tr>
+<tr>
+<td><strong>Frenzy</strong></td>
+<td>t ≥ 45 s</td>
+<td>Drops every 3 s, 2.8 s window: ~6 drops (~17 per match); music and camera shake ramp up</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>5 s</td>
+<td>Win/lose, trophies, "KO cam" replay of the best hit, one-tap REMATCH (same opponent if both tap within 8 s)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Win condition:</strong> first across 3,600 m. On timeout, the farther runner wins.</p>
+<p>Total match about 75 s. Session target: 3-4 matches (about 5 min). Investor KPI: rematch rate ≥ 55%.</p>
+<h2>2. Controls and runner physics</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drag crate from tray → own road (right)</td>
+<td>KEEP: buffs apply instantly; hazards land on your own road and you must dodge them</td>
+</tr>
+<tr>
+<td>Drag crate → rival road (left); release point picks lane</td>
+<td>FLING: the hazard lands 2.0 s ahead of the rival in the aimed lane</td>
+</tr>
+<tr>
+<td>Tap/swipe your road</td>
+<td>Change lane (3 lanes per road)</td>
+</tr>
+<tr>
+<td>Keyboard (web/test)</td>
+<td>1-3 select crate, ← fling, → keep, Space dodge</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Runner stat (all runners identical; skins only)</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base speed</td>
+<td>60 m/s</td>
+</tr>
+<tr>
+<td>Lane switch</td>
+<td>0.15 s</td>
+</tr>
+<tr>
+<td>Hitbox</td>
+<td>0.45 lane</td>
+</tr>
+<tr>
+<td>Hazard landing distance</td>
+<td>2.0 s ahead (120 m at base speed)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Drop rules:</strong>
+- <strong>Mirror:</strong> both players receive the same 3 crates, seeded from the match seed.
+- Each drop draws 3 crates without replacement from the combined pool of both players' Chute Decks (12 slots).
+- <strong>Clarity:</strong> every crate carries a stripe in its deck owner's colour (blue = from your deck, orange = theirs), and a one-time card at D3 explains "The chute mixes both decks."
+- <strong>Anti-RNG:</strong>
+  - The first 2 drops are never all-hazard.
+  - Max 2 all-hazard drops per match.
+  - Never 2 all-hazard drops in a row.
+- <strong>Timeout:</strong>
+  - If you haven't kept a crate when the window closes, the chute auto-keeps a random remaining crate for you ("TOO SLOW!") and the rest burst.
+  - If you kept a crate but didn't fling one, the rest burst and your rival gets nothing.</p>
+<h2>3. Item roster (launch 16)</h2>
+<p>Items have <strong>no levels</strong> and are never sold. Skins change looks only.</p>
+<p>Each item unlocks at its league (keyed to PEAK trophies) OR on the <strong>Discovery Track</strong> (one item every 2 player levels, L4-L22), whichever comes first. Every player has all 16 by about day 30-33.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Type</th>
+<th>Effect</th>
+<th>Duration / numbers</th>
+<th>Counter</th>
+<th>Unlock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Bomb</td>
+<td>Hazard</td>
+<td>Stun (full stop)</td>
+<td>1.4 s; 0.6 s visible fuse; 1-lane blast</td>
+<td>Switch lane during fuse</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Boulder</td>
+<td>Hazard</td>
+<td>Rolls toward target at 1.2x base speed; stun</td>
+<td>1.0 s</td>
+<td>Switch lane</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Banana</td>
+<td>Hazard</td>
+<td>Spin, 45% speed</td>
+<td>1.1 s</td>
+<td>Switch lane</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Boost</td>
+<td>Buff</td>
+<td>+75% speed</td>
+<td>2.6 s</td>
+<td>n/a</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Shield</td>
+<td>Buff</td>
+<td>Blocks next hazard</td>
+<td>lasts 6 s</td>
+<td>Rival waits it out</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rocket</td>
+<td>Double-edged</td>
+<td>+160% speed, steering locked, hazards still hit</td>
+<td>1.7 s</td>
+<td>Rival flings into your locked lane</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Glue</td>
+<td>Hazard</td>
+<td>2 lanes wide; 60% slow</td>
+<td>2.0 s</td>
+<td>Find the free lane</td>
+<td>Pebble 100</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Wall</td>
+<td>Hazard</td>
+<td>Blocks a lane; impact = 0.6 s stop</td>
+<td>until passed</td>
+<td>Switch lane</td>
+<td>Puddle</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Jump Pad</td>
+<td>Buff</td>
+<td>Auto-hops the next hazard</td>
+<td>within 4 s</td>
+<td>Fling 2 hazards in a row</td>
+<td>Puddle 500</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Mirror</strong></td>
+<td>Buff</td>
+<td>Reflects the next hazard back to the sender's road, same lane</td>
+<td>within 5 s</td>
+<td>Don't fling while the rival's mirror is up (it glows)</td>
+<td>Meadow</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Fog</td>
+<td>Hazard</td>
+<td>Target's road visibility 35%, no damage</td>
+<td>2.5 s</td>
+<td>Memorise the lanes</td>
+<td>Meadow 1,000</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Mole</td>
+<td>Hazard</td>
+<td>Pops up 3 times in random lanes</td>
+<td>3 s total, 0.6 s stun each</td>
+<td>Watch the dirt mounds</td>
+<td>Canyon</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Slipstream</td>
+<td>Buff</td>
+<td>If within 10% distance of the rival: +40%</td>
+<td>3 s</td>
+<td>Stay far ahead</td>
+<td>Volcano</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Thief</td>
+<td>Wild</td>
+<td>Steals the rival's active buff</td>
+<td>instant</td>
+<td>Burn it</td>
+<td>Sky</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Mystery "?"</td>
+<td>Wild</td>
+<td>Contents hidden until it lands (any item, equal odds)</td>
+<td>varies</td>
+<td>Gamble</td>
+<td>Storm</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Swarm</td>
+<td>Hazard</td>
+<td>3 mini-bananas on a diagonal across all lanes</td>
+<td>0.5 s spin each</td>
+<td>Jump-timing weave</td>
+<td>Legend</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Balance targets:</strong>
+- Each item's pick rate stays between 15% and 60% of decks.
+- When fling-hit rate is below 35%, the item is buffed.
+- An item is never "always burn". Player red line: "if the best strategy is always burn the same item I'm out."
+- Weekly balance patch.</p>
+<p><strong>Chute Deck:</strong>
+- 6 slots, chosen from unlocked items before queueing.
+- Your deck feeds half the drops for BOTH players, so you're picking what you'll face as well.
+- Decks are revealed pre-match, which is where the bluff and counter-pick play happens.</p>
+<h2>4. Modes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Format</th>
+<th>Trophies</th>
+<th>Launch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ranked Duel</td>
+<td>1v1 real-time</td>
+<td>Yes</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Friend Duel</td>
+<td>Link / QR / in-app friends; playable via App Clip / Instant App</td>
+<td>H2H record</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td><strong>Daily Sabotage</strong></td>
+<td>PvE puzzle: scripted rival and drops, 3-star goal; share card (<code>Sabotage #88 ★★☆ 2 bombs landed</code>)</td>
+<td>Daily board</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td>Practice Rival</td>
+<td>vs labelled bot</td>
+<td>No</td>
+<td>Launch</td>
+</tr>
+<tr>
+<td><strong>Party Chute</strong></td>
+<td>4-player free-for-all, fling at ANY rival, 90 s</td>
+<td>Separate</td>
+<td>Friends-only lobbies at launch (no liquidity needed); public matchmaking at M2</td>
+</tr>
+<tr>
+<td>Clubs</td>
+<td>20 members; weekly club wins total → club chest</td>
+<td>Club board</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>Tag Team 2v2</td>
+<td>Partner shares buffs</td>
+<td>Separate</td>
+<td>M4</td>
+</tr>
+</tbody>
+</table></div>
+<h2>5. Progression</h2>
+<p><strong>Trophy formula</strong>
+- Win: <code>+clamp(25 + (T_opp - T_me)/20, 10, 40)</code>.
+- Loss: <code>-clamp(15 - (T_opp - T_me)/40, 5, 25)</code>.
+- Ghost matches give 50% of both.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>League</th>
+<th>Trophies</th>
+<th>Notable unlock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pebble</td>
+<td>0-299</td>
+<td>Glue</td>
+</tr>
+<tr>
+<td>Puddle</td>
+<td>300-699</td>
+<td>Wall, Jump Pad</td>
+</tr>
+<tr>
+<td>Meadow</td>
+<td>700-1,199</td>
+<td>Mirror, Fog</td>
+</tr>
+<tr>
+<td>Canyon</td>
+<td>1,200-1,799</td>
+<td>Mole</td>
+</tr>
+<tr>
+<td>Volcano</td>
+<td>1,800-2,599</td>
+<td>Slipstream</td>
+</tr>
+<tr>
+<td>Sky</td>
+<td>2,600-3,499</td>
+<td>Thief</td>
+</tr>
+<tr>
+<td>Storm</td>
+<td>3,500-4,499</td>
+<td>Mystery</td>
+</tr>
+<tr>
+<td>Legend</td>
+<td>4,500+</td>
+<td>Swarm, global top-1,000 board</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Trophy Road (0 → 5,000):</strong> keyed to peak trophies. 50 milestones. Rewards are:
+- 10 items
+- 400 gems total
+- 2,000 coins
+- 14 cosmetics</p>
+<p><strong>Season:</strong> 7 days. Monday soft reset: above 800 becomes <code>800 + 0.6 x excess</code>. Peak-league rewards range from 10 to 120 gems.</p>
+<p><strong>Player level:</strong>
+- XP: 15 per match, +15 per win, 100 per quest (about 570 XP/day active).
+- Curve: <code>XP_to_next = 60 x level^1.1</code>; L22 at about day 33; level cap 50 in year 1.</p>
+<h2>6. Social and viral systems</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Detail</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Friend H2H</td>
+<td>Lifetime W-L per friend, "nemesis" pin, rematch push ("Kai is up 7-5. Even it?")</td>
+<td>Long-term retention (player: "the real reason I'd keep it")</td>
+</tr>
+<tr>
+<td>One-tap rematch</td>
+<td>Same opponent if both tap within 8 s; rematch streak counter</td>
+<td>Investor KPI ≥ 55%</td>
+</tr>
+<tr>
+<td>KO cam</td>
+<td>Auto-cuts the best hit (crate arc → panic → stun) into a 6 s 9:16 clip with an opponent-name overlay (opt-out, initials only by default)</td>
+<td>Organic UA; this IS the ad</td>
+</tr>
+<tr>
+<td>Daily Sabotage card</td>
+<td>Text share</td>
+<td>Low-friction daily share</td>
+</tr>
+<tr>
+<td>Party Chute invites (M2)</td>
+<td>4-player lobbies via link</td>
+<td>Group virality</td>
+</tr>
+<tr>
+<td>Taunts</td>
+<td>6 preset emotes, mutable, no free text</td>
+<td>Expression without toxicity</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>K-factor model</strong> [Guessing; measure in closed beta]
+| Channel | Sharers | Shares each | Installs/share | K |
+|---|---|---|---|---|
+| Friend duel / rematch links | 25% | 2.0 | 0.15 | 0.075 |
+| KO-cam clips to social | 8% | 1.0 | 0.3 | 0.024 |
+| Daily Sabotage card | 10% | 2.0 | 0.12 | 0.024 |
+| Party Chute friend lobbies | 10% | 2.0 | 0.20 | 0.040 |
+| <strong>Launch total</strong> | | | | <strong>≈ 0.16</strong> |</p>
+<p>On conservative assumptions Drop Duel misses the investor's 0.20 bar. Only a breakout KO-cam clip closes the gap, which is exactly what the $100K creative test measures.</p>
+<h2>7. Retention design</h2>
+<p>Investor gates: D1 ≥40%, D7 ≥12%, D30 ≥3.5%.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Hook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>First match inside 60 s of opening (vs Practice Rival, labelled), then a ranked match; KO cam shown; Daily Sabotage</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Daily chest, 3 quests, first friend-duel reward, Glue unlocked within ~4 wins</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>Puddle league; deck building unlocks (6 slots); club prompt</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Season reset + rewards; Mirror within reach (Meadow)</td>
+</tr>
+<tr>
+<td>D14</td>
+<td>New item drop (every 2 weeks); Party Chute friend lobbies already live; public Party Chute at M2</td>
+</tr>
+<tr>
+<td>D30</td>
+<td>Pass complete, nemesis rivalries, club chest streak</td>
+</tr>
+</tbody>
+</table></div>
+<p>Anti-churn rules:
+- A loss streak of 3 or more offers a <strong>WARM-UP GHOST</strong> (labelled as such, rated -100). A win gives full trophies; a loss costs none.
+- No energy.
+- Ads never appear around matches.</p>
+<h2>8. Real-time netcode and liquidity</h2>
+<p><strong>Why real-time (a change from async):</strong> the player said "an async rival that obviously doesn't react to my drops = fake opponent." Drop Duel's tension needs the rival to react.</p>
+<p><strong>Netcode</strong>
+- Inputs are discrete events (keep, fling, lane change).
+- Server-authoritative at 20 Hz.
+- Runner positions are deterministic from inputs.
+- 150 ms latency is tolerated (crates take 0.45 s to fly), so it works on 3G.</p>
+<p><strong>Liquidity at 5K DAU</strong> [Likely]
+- 5,000 DAU x 18 min/day ÷ 1,440 ≈ 62 average concurrent players, about 155 at peak.
+- 75 s matches → about 0.8 queue arrivals/s on average.
+- p50 queue: under 6 s at peak, about 15-20 s off-peak.</p>
+<p><strong>Soft-launch reality</strong> (investor): 10K installs across 2 tier-2 markets is about 1.5K DAU, about 19 concurrent and about 45 at peak.
+- Queues are pooled across both markets.
+- Bands widen +100 every 3 s.
+- The D7 fold-in test is measured only on cohorts with ghost exposure &lt; 25%.</p>
+<p><strong>Fallback at 8 s: GHOST of <player></strong>
+- A behaviour model built from that real player's last 50 matches: drop choices and dodge reaction times.
+- Labelled <code>GHOST · plays like Mika · not live</code>.
+- Gives 50% trophies and is capped at 15% of ranked matches.
+- Honest, and it still reacts.</p>
+<h2>9. Economy</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Currency</th>
+<th>Earned</th>
+<th>Spent</th>
+<th>Buyable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coins</td>
+<td>Wins (30-60), quests, Trophy Road</td>
+<td>Rotating cosmetic Bazaar</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Gems</td>
+<td>Trophy Road 400, free pass 250/mo, seasons ~120/mo, quests 150/mo ≈ <strong>520/month free</strong></td>
+<td>Cosmetics</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Pass XP</td>
+<td>Matches, quests</td>
+<td>Pass tiers</td>
+<td>No (no skips)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>10. Monetization (no power, ever)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>SKU</th>
+<th>Price</th>
+<th>Contents</th>
+<th>Est. monthly buyers (% MAU) [Guessing]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Starter</td>
+<td>$1.99 once</td>
+<td>Epic runner skin + 250 gems</td>
+<td>~0.4% of MAU</td>
+</tr>
+<tr>
+<td>Season Pass</td>
+<td>$4.99 / 30 days</td>
+<td>30 tiers x 800 XP = 24,000 XP. Daily earn about 1,000 (quests 600 + 25/match, cap 400), so it completes around day 24 with no skips. Premium track: 2 KO-cam frames, 2 fling trails, road theme, runner skin, taunt, 250 gems</td>
+<td>3.0%</td>
+</tr>
+<tr>
+<td><strong>Week Pass</strong></td>
+<td>$0.99 / 7 days</td>
+<td>Tied to the weekly season: 1 fling trail + 1 KO-cam frame + 2x season-reward cosmetics; shown side by side with the 30-day pass</td>
+<td>0.7% of MAU each week (underwritten)</td>
+</tr>
+<tr>
+<td>Gem packs</td>
+<td>same ladder as Gauntlet (shared wallet, §11)</td>
+<td>Hard currency</td>
+<td>haircut to ≈ $0.07/MAU</td>
+</tr>
+<tr>
+<td>Clip bundle (hero SKU)</td>
+<td>$4.99</td>
+<td>3 KO-cam frames + 2 fling trails: seen in every clip you share</td>
+<td>0.4%</td>
+</tr>
+<tr>
+<td>No-Ads Pass</td>
+<td>$2.99 / month</td>
+<td>Removes reward prompts, grants their rewards</td>
+<td>0.8%</td>
+</tr>
+<tr>
+<td>Rewarded video</td>
+<td>free</td>
+<td>Double daily chest, quest reroll, club chest boost; cap 3/day; <strong>never before or after a match</strong></td>
+<td>20% of DAU x 2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cosmetics (gems):</strong>
+- Runner skins 300 / 900 / 1,800 (shared with Gauntlet).
+- Crate skins 250.
+- <strong>Hero SKUs:</strong> KO-cam frames 400 and fling trails 300, because these show in every shared clip.
+- Road themes 1,000.
+- Fling trails 300.
+- KO-cam frames 400.
+- Taunts 150.</p>
+<p><strong>Revenue per MAU-month:</strong>
+| Line | $ |
+|---|---|
+| Pass (3% x 4.99) | 0.150 |
+| Week Pass (0.7% x $0.99 x 4.3 weeks) | 0.030 |
+| Gems (haircut) | 0.070 |
+| Clip bundles (0.4% x 4.99) | 0.020 |
+| No-ads | 0.024 |
+| Starter | 0.008 |
+| Rewarded video (0.4 views/DAU x $10 eCPM x 6.6) | 0.026 |
+| <strong>Total (gross)</strong> | <strong>≈ $0.33</strong> |
+| <strong>Total (net: 0.302 IAP x 0.7 + 0.026 ads)</strong> | <strong>≈ $0.24</strong> |</p>
+<ul>
+<li><strong>Gross ARPDAU ≈ $0.050, net ≈ $0.036</strong> at DAU/MAU 0.22.</li>
+<li>This is <strong>still below the investor's $0.06 gross bar</strong>; flagged honestly.</li>
+</ul>
+<p><strong>LTV:</strong> fit to D1 40% / D30 3.5% gives about 5.95 active days by D180, so <strong>LTV180 ≈ $0.30 gross / $0.21 net</strong>.
+- The investor's 1.5x rule caps paid CPI at <strong>≈ $0.14</strong>.</p>
+<p>The uncomfortable implication: Drop Duel cannot profitably buy tier-1 paid installs on its own. Paid UA goes to tier-2/3 geos (CPI &lt; $0.30) and creative testing. Its value is cheap reach plus cross-promotion into Gauntlet (§11).</p>
+<h2>11. Cross-title direction: one Raider ID, one wardrobe</h2>
+<ul>
+<li><strong>Shared wallet and characters:</strong></li>
+<li>One account across both games.</li>
+<li>Gems and runner skins carry over: buy a skin once, wear it in both.</li>
+<li>This raises the perceived value of every purchase.</li>
+<li><strong>Cross-promo:</strong></li>
+<li>At D3 in Drop Duel (≥10 matches): "Your runner has a gauntlet waiting", with an exclusive skin for linking.</li>
+<li>Target: 12% of Drop Duel D7 actives install Gauntlet.</li>
+<li><strong>Effective LTV of a Drop Duel install (corrected by the investor):</strong></li>
+<li>12% of D7 actives ≈ 1.4% of installs.</li>
+<li>The player estimates about 60% of card-viewers would install. A realistic stretch is 25% of D7 actives, about 3% of installs.</li>
+<li>At Gauntlet net LTV180 $0.51 that adds <strong>about $0.01-0.02 per install</strong>.</li>
+<li>Cross-promo is a retention and brand lever, not an LTV lever.</li>
+<li><strong>Free gems:</strong> capped account-wide at 800/month across both titles (stops the shared wallet doubling F2P gems).</li>
+</ul>
+<h2>12. FTUE</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Beat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00-0:05</td>
+<td>Straight into a race vs PRACTICE RIVAL (labelled); first drop = [Bomb, Boost, Banana] with hand-pointer: "Fling the bomb at them"</td>
+</tr>
+<tr>
+<td>0:05-0:40</td>
+<td>Scripted panic beat: the rival hits your bomb, "!", stun stars → the hook moment in the first 15 s</td>
+</tr>
+<tr>
+<td>0:40-1:10</td>
+<td>Win (tuned), KO cam replay, "Share?" button (never a popup)</td>
+</tr>
+<tr>
+<td>1:10-2:30</td>
+<td>First ranked match (bands seeded low)</td>
+</tr>
+<tr>
+<td>2:30-4:00</td>
+<td>Daily Sabotage, add friends / copy duel link, push opt-in ("Tell me when someone challenges me")</td>
+</tr>
+</tbody>
+</table></div>
+<h2>13. Live-ops (first 12 weeks)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Weeks</th>
+<th>Drop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Launch season, pass #1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>New item: Glue → earlier for launch cohort</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Pass #2, Party Chute beta weekend</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Clubs; new item</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Pass #3; Party Chute permanent</td>
+</tr>
+<tr>
+<td>11</td>
+<td>New item; Tag Team beta</td>
+</tr>
+</tbody>
+</table></div>
+<p>Weekly events rotate: "All Mystery" weekend, "Mirror Madness", "Double Frenzy", and Friend Duel x2 trophies.</p>
+<h2>14. KPIs and events</h2>
+<ul>
+<li><strong>KPIs:</strong></li>
+<li>D1/D7/D30</li>
+<li>rematch rate (≥55%)</li>
+<li>matches/session</li>
+<li>queue time p50/p90</li>
+<li>ghost-match share (&lt;15%)</li>
+<li>KO-cam export rate</li>
+<li>K by channel</li>
+<li>item pick/burn/fling-hit rates</li>
+<li>payer conversion (≥2%)</li>
+<li>ARPDAU</li>
+<li>cross-install rate to Gauntlet</li>
+<li><strong>Events:</strong></li>
+<li><code>match_start/end</code> (mode, opp_type live/ghost/bot, result, trophies)</li>
+<li><code>drop_offer</code> (items)</li>
+<li><code>drop_choice</code> (keep/fling/burn/timeout, lane, latency)</li>
+<li><code>hazard_hit</code> (sender, item)</li>
+<li><code>rematch_tap</code></li>
+<li><code>kocam_export</code></li>
+<li><code>duel_link_create/open/install</code></li>
+<li><code>deck_save</code></li>
+<li><code>iap_*</code></li>
+<li><code>rv_*</code></li>
+<li><code>crosspromo_view/link</code></li>
+</ul>
+<h2>15. Risks</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shallow after a week (player's top fear)</td>
+<td>Chute Deck, 16 items, Mirror/Thief counterplay, Party Chute, nemesis H2H</td>
+</tr>
+<tr>
+<td>RNG decides matches</td>
+<td>Mirror drops, anti-RNG rules, Frenzy only at the end</td>
+</tr>
+<tr>
+<td>Real-time liquidity in new geos</td>
+<td>Labelled GHOST policy-bots at 12 s, 50% trophies</td>
+</tr>
+<tr>
+<td>ARPDAU below bar ($0.050 gross vs $0.06)</td>
+<td>Shared wardrobe, crate skins visible to rival, Party Chute cosmetics; fold-in rule if D7 &lt; 10%</td>
+</tr>
+<tr>
+<td>Toxic taunting</td>
+<td>Preset taunts, mute, no free text</td>
+</tr>
+</tbody>
+</table></div></div></section>
+</body></html>

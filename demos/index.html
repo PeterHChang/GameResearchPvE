@@ -55,8 +55,9 @@ td.n{text-align:right;white-space:nowrap;font-weight:800}
 </head>
 <body>
 <section class="band hero"><div class="wrap">
-<h1>Gauntlet leads. Two challengers get one creative test to beat it.</h1>
+<h1>Gauntlet leads. Drop Duel opens the door. Echo becomes a mode.</h1>
 <p>Three playable demos from one direction: <strong>sabotage and build</strong>. The investor and player reviewers both approved with conditions. Honest odds for the lead: roughly a 15 to 20% shot at 2M installs in 7 months, against a base rate where about 1 in 76 games released in 2025 passed even 500K.</p>
+<p><a class="play" style="display:inline-block;margin-top:18px;padding:10px 18px" href="top2.html">Read the full design of the top two</a></p>
 <div class="cabs" id="cabs"></div>
 <div class="verdict">
 <div><b>Investor: approve with conditions</b>$150K now for soft launch and creative tests. $500K to scale only if share virality K is at least 0.25 and D1/D7/D30 hold at 38/14/5%. Hard ceiling $900K.</div>
@@ -98,11 +99,11 @@ const games=[
   feel:'Clever and a bit mean: your trap gets someone in the first minute.',sc:'6 / 6 / 7',
   pts:['First raid result in under 90 seconds','Auto-built first gauntlet, bot-validated, no forced self-clear','Overnight defense report, victim replays, one-tap patch, revenge raid','Swipe to change lane, tap to jump'],
   svg:`<rect width="320" height="170" fill="#3b2620"/><rect x="60" y="0" width="200" height="170" fill="#ecc48f"/><rect x="60" y="40" width="200" height="45" fill="#e3b57c"/><rect x="60" y="62" width="200" height="6" fill="#ff3b3b"/><g stroke="#2b1b17" stroke-width="3"><rect x="70" y="100" width="55" height="28" rx="4" fill="#b5523b"/><path d="M190 128l10-26 10 26zM210 128l10-26 10 26z" fill="#6b6f7a"/><ellipse cx="160" cy="140" rx="15" ry="18" fill="#18b3a3"/></g><circle cx="154" cy="134" r="4" fill="#fff"/><circle cx="166" cy="134" r="4" fill="#fff"/><rect x="110" y="8" width="100" height="24" rx="6" fill="#ffcf3f" stroke="#2b1b17" stroke-width="3"/>`},
- {id:'echo',name:'Echo Arena',role:'Backup',col:'var(--e)',file:'echo.html',line:'Three 10-second rounds. Each round your past rounds fight beside you.',
+ {id:'echo',name:'Echo Arena',role:'Cut: Gauntlet mode at M5',col:'var(--e)',file:'echo.html',line:'Three 10-second rounds. Each round your past rounds fight beside you.',
   feel:'Like a genius: your past self saves you in round 2.',sc:'4 / 5 / 5',
   pts:['Readability fix: solid you with a gold ring, translucent numbered echoes','Dotted line shows where each echo will walk next','Damage dealt by echoes shown on the result screen','Drag anywhere to move; shots fire on their own'],
   svg:`<rect width="320" height="170" fill="#1d1633"/><rect x="20" y="15" width="280" height="140" rx="14" fill="#ebe6f7"/><rect x="140" y="65" width="40" height="40" rx="8" fill="#3a2f5c"/><path d="M70 120 Q120 60 200 50" stroke="#2f6bff66" stroke-width="3" stroke-dasharray="3 6" fill="none"/><g stroke="#1d1633" stroke-width="3"><circle cx="80" cy="120" r="16" fill="#2f6bff"/><circle cx="120" cy="80" r="12" fill="#2f6bff" opacity=".5" stroke-dasharray="4 3"/><circle cx="240" cy="45" r="16" fill="#ff6a2b"/></g><circle cx="80" cy="120" r="23" fill="none" stroke="#ffd23f" stroke-width="3"/>`},
- {id:'drop',name:'Drop Duel',role:'Third',col:'var(--d)',file:'dropduel.html',line:'Split-screen race. Keep one crate, fling one at your rival, the third bursts.',
+ {id:'drop',name:'Drop Duel',role:'Second: front door',col:'var(--d)',file:'dropduel.html',line:'Split-screen race. Keep one crate, fling one at your rival, the third bursts.',
   feel:'Evil and hyped: a bomb lands on their road and they panic.',sc:'replaces Split Draft',
   pts:['Split Draft’s keep, gift, burn bluff with no card menus','Crates arc across in your colour, so who hit whom reads without text','Hesitate and the chute picks for you','Tap your road to dodge'],
   svg:`<rect width="320" height="170" fill="#7fcf6a"/><rect x="30" y="0" width="110" height="170" fill="#f4d9a6"/><rect x="180" y="0" width="110" height="170" fill="#f4d9a6"/><rect x="30" y="0" width="5" height="170" fill="#ff6a2b"/><rect x="285" y="0" width="5" height="170" fill="#2f6bff"/><path d="M235 140 Q160 10 90 70" stroke="#2f6bff88" stroke-width="4" stroke-dasharray="6 8" fill="none"/><g stroke="#22301b" stroke-width="3"><rect x="72" y="52" width="40" height="38" rx="7" fill="#cfe0ff"/><circle cx="92" cy="73" r="10" fill="#2b2b2b"/><ellipse cx="85" cy="135" rx="15" ry="18" fill="#ff6a2b"/><ellipse cx="235" cy="140" rx="15" ry="18" fill="#2f6bff"/></g><rect x="100" y="104" width="18" height="22" rx="6" fill="#fff8e8" stroke="#22301b" stroke-width="2"/><text x="109" y="121" font-family="Lilita One" font-size="18" text-anchor="middle" fill="#e5383b">!</text>`}];

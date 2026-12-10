@@ -1,5 +1,5 @@
-# GAUNTLET: Game Design Document v1.1 (Lead title)
-Status: v1.1 after round-5 Investor + Player review (docs 14, 15); final sign-off in doc 16. All numbers are **design values** (tunable), not measured data. Market benchmarks are cited in doc 13.
+# GAUNTLET: Game Design Document v1.2 (Lead title)
+Status: v1.2, APPROVED WITH CONDITIONS by Investor + Player (round 6, doc 16). Reviews in docs 14, 15. All numbers are **design values** (tunable), not measured data. Market benchmarks are cited in doc 13.
 
 ## 0. One-line and pillars
 **Build a one-screen trap run that defends while you sleep; raid everyone else's with one thumb.**
@@ -16,6 +16,7 @@ Status: v1.1 after round-5 Investor + Player review (docs 14, 15); final sign-of
 - Nothing bought changes a raid or defense outcome.
 - Bots are always labelled before the fight.
 - Exclusive cosmetics are never removed retroactively.
+- Scope (investor condition): this promise covers retries, build slots, rerolls and power. It is not a ban on future cosmetic or convenience SKUs that leave outcomes untouched.
 
 ### v1.1 change log (from round-5 review)
 | Change | From → To | Asked by |
@@ -34,6 +35,10 @@ Status: v1.1 after round-5 Investor + Player review (docs 14, 15); final sign-of
 | Bazaar rotation | 24 h → 72 h with a published schedule | Player |
 | K model | clip 1.5 installs/export → 0.3; total 0.24 → 0.18 | Investor |
 | LTV | gross → net of 30% store fee | Investor |
+| **v1.2:** clear after a prior fail | full trophies → 75% trophies; victims = unique raiders' first fails only; badge = first-attempt clear rate | Investor (round 6) |
+| **v1.2:** weeks 1-4 | each week ships a new trap, runner or event | Player (round 6) |
+| **v1.2:** gem cap UI | hidden → visible monthly free-gem meter | Player (round 6) |
+| **v1.2:** $49.99/$99.99 packs | kept; no countdowns, published bonus ladder, opt-in monthly spend limit in settings | Investor vs Player compromise |
 
 ## 1. Core loop and timings
 ```
@@ -77,7 +82,8 @@ RAID (8-12 s run) ──► LOOT + TROPHIES ──► BUILD/PATCH (30-60 s) ─�
 - **Stars:** clear with 3/2/1 hearts = 3/2/1 stars. Failing = 0.
 - **Retry:** free and unlimited.
   - Only your FIRST FAIL on a target costs trophies.
-  - Your first CLEAR of that target that day earns full trophies and coins.
+  - Your first CLEAR of that target that day earns full trophies and coins on a first attempt, or 75% trophies if you failed it earlier that day.
+  - Victims count only each raider's FIRST fail, so retry-grinding can't inflate a defender's counter. The public "clear rate" badge is the first-attempt clear rate.
   - After that the target retires from your board for 24 h.
 
 | Outcome | Attacker trophies | Defender trophies |
@@ -276,7 +282,7 @@ Gem value check: a free player earns about one Epic skin (900 gems) every 6 week
 | Starter Pack | $1.99, once, first 72 h | Rare runner skin, 300 gems, 2,000 coins | 1.5% of new installs |
 | Season Pass | $4.99 / 30 days | 40 premium tiers: 8 cosmetics (runner skin, trap set, theme, finisher, emotes), 300 gems, animated badge | 4.0% |
 | Pass Deluxe | $9.99 / 30 days | Pass + exclusive animated theme + profile frame (no tier skips) | 0.6% |
-| Gem packs | $0.99 / 4.99 / 9.99 / 19.99 / 49.99 / 99.99 → 80 / 450 / 950 / 2,000 / 5,300 / 11,000 gems | Hard currency | 1.8% (avg $11) |
+| Gem packs | $0.99 / 4.99 / 9.99 / 19.99 / 49.99 / 99.99 → 80 / 450 / 950 / 2,000 / 5,300 / 11,000 gems; published bonus ladder, no countdown discounts, opt-in monthly spend limit | Hard currency | 1.8% (avg $11) |
 | Theme bundle (calendar) | $9.99 | Gauntlet theme + matching Rare runner skin (~1,500 gem value) | 0.8% |
 | Full Set (calendar) | $14.99 | Theme + Epic runner + full trap set + finisher (~2,600 gem value) | 0.3% |
 | No-Ads Pass | $2.99 / month | Removes rewarded-ad prompts and grants their rewards as coins/cosmetic currency | 1.0% |
@@ -342,7 +348,7 @@ At DAU/MAU 0.25:
 ## 15. Live-ops calendar (first 12 weeks)
 | Week | Content | Event |
 |---|---|---|
-| 1 | Launch Era "Sandstone": pass #1 | Revenge Weekend |
+| 1 | Launch Era "Sandstone": pass #1 | Launch Streak (7-day Daily Gauntlet streak → exclusive badge) + Revenge Weekend |
 | 2 | New trap: Arrow Turret moves earlier for launch cohort | Draft Gauntlet + Trap Spotlight (free ladder with the new trap) |
 | 3 | New runner: Hop | Speedrun Week (fastest clears of featured gauntlets) |
 | 4 | New trap: Oil Slick | Creator Cup (featured shelf) |
@@ -386,7 +392,7 @@ At DAU/MAU 0.25:
 ## 17. Risks
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Raid fatigue (players feel farmed) | Medium | Loss cap -60/day, shield, 25 serves/day, no coin loss, patch tool |
+| Raid fatigue (players feel farmed) | Medium | Loss cap -60/day, shield, 40 serves/day, no coin loss, patch tool, loss-streak → EASIER target, EVEN clear rate never below 45% |
 | Empty defense report for new players | Medium | 1-heart bot bar, 45-60% clear target, rookie serve boost, near-miss lines |
 | UGC goes stale/trolly | Medium | 70/30 curated mix, bot validation, <2% clear-rate flag, featured shelf |
 | Cosmetic-only revenue too thin | Medium-High | Finishers & themes are visible to OTHER players (flex sells); pass; bundle calendar; review at week 6 |

@@ -1,5 +1,5 @@
-# DROP DUEL: Game Design Document v1.1 (second title / viral front door)
-Status: v1.1 after round-5 Investor + Player review (docs 14, 15). Funded only to $100K (creative test + closed beta) until K is measured. All numbers are **design values**, not measured data.
+# DROP DUEL: Game Design Document v1.2 (second title / viral front door)
+Status: v1.2, APPROVED WITH CONDITIONS by Investor + Player (round 6, doc 16). Funded only to $100K (creative test + closed beta) until K is measured. All numbers are **design values**, not measured data.
 
 ## 0. One-line, role and pillars
 **A 60-second split-screen race where every few seconds three crates drop: keep one, fling one at your rival, the third bursts.**
@@ -33,6 +33,9 @@ Status: v1.1 after round-5 Investor + Player review (docs 14, 15). Funded only t
 | K model | clip 1.5 → 0.3 installs/export; 0.22 → 0.16 at launch | Investor |
 | Cross-promo value | +$0.08 → about +$0.01 per install | Investor |
 | LTV | gross → net | Investor |
+| **v1.2:** Week Pass underwriting | 1.5% → 0.7% weekly attach until measured | Investor (round 6) |
+| **v1.2:** Week Pass UI | shown side by side with the 30-day pass at honest per-day prices; no "you'd have saved" nags | Player (round 6) |
+| **v1.2:** gem cap UI | visible monthly free-gem meter | Player (round 6) |
 
 ## 1. Match flow
 | Phase | Time | Detail |
@@ -226,7 +229,7 @@ Anti-churn rules:
 |---|---|---|---|
 | Starter | $1.99 once | Epic runner skin + 250 gems | ~0.4% of MAU |
 | Season Pass | $4.99 / 30 days | 30 tiers x 800 XP = 24,000 XP. Daily earn about 1,000 (quests 600 + 25/match, cap 400), so it completes around day 24 with no skips. Premium track: 2 KO-cam frames, 2 fling trails, road theme, runner skin, taunt, 250 gems | 3.0% |
-| **Week Pass** | $0.99 / 7 days | Tied to the weekly season: 1 fling trail + 1 KO-cam frame + 2x season-reward cosmetics | 1.5% of MAU each week |
+| **Week Pass** | $0.99 / 7 days | Tied to the weekly season: 1 fling trail + 1 KO-cam frame + 2x season-reward cosmetics; shown side by side with the 30-day pass | 0.7% of MAU each week (underwritten) |
 | Gem packs | same ladder as Gauntlet (shared wallet, §11) | Hard currency | haircut to ≈ $0.07/MAU |
 | Clip bundle (hero SKU) | $4.99 | 3 KO-cam frames + 2 fling trails: seen in every clip you share | 0.4% |
 | No-Ads Pass | $2.99 / month | Removes reward prompts, grants their rewards | 0.8% |
@@ -245,20 +248,20 @@ Anti-churn rules:
 | Line | $ |
 |---|---|
 | Pass (3% x 4.99) | 0.150 |
-| Week Pass (1.5% x $0.99 x 4.3 weeks) | 0.064 |
+| Week Pass (0.7% x $0.99 x 4.3 weeks) | 0.030 |
 | Gems (haircut) | 0.070 |
 | Clip bundles (0.4% x 4.99) | 0.020 |
 | No-ads | 0.024 |
 | Starter | 0.008 |
 | Rewarded video (0.4 views/DAU x $10 eCPM x 6.6) | 0.026 |
-| **Total (gross)** | **≈ $0.36** |
-| **Total (net: 0.336 IAP x 0.7 + 0.026 ads)** | **≈ $0.26** |
+| **Total (gross)** | **≈ $0.33** |
+| **Total (net: 0.302 IAP x 0.7 + 0.026 ads)** | **≈ $0.24** |
 
-- **Gross ARPDAU ≈ $0.055, net ≈ $0.040** at DAU/MAU 0.22.
+- **Gross ARPDAU ≈ $0.050, net ≈ $0.036** at DAU/MAU 0.22.
 - This is **still below the investor's $0.06 gross bar**; flagged honestly.
 
-**LTV:** fit to D1 40% / D30 3.5% gives about 5.95 active days by D180, so **LTV180 ≈ $0.33 gross / $0.24 net**.
-- The investor's 1.5x rule caps paid CPI at **≈ $0.16**.
+**LTV:** fit to D1 40% / D30 3.5% gives about 5.95 active days by D180, so **LTV180 ≈ $0.30 gross / $0.21 net**.
+- The investor's 1.5x rule caps paid CPI at **≈ $0.14**.
 
 The uncomfortable implication: Drop Duel cannot profitably buy tier-1 paid installs on its own. Paid UA goes to tier-2/3 geos (CPI < $0.30) and creative testing. Its value is cheap reach plus cross-promotion into Gauntlet (§11).
 
@@ -330,5 +333,5 @@ Weekly events rotate: "All Mystery" weekend, "Mirror Madness", "Double Frenzy", 
 | Shallow after a week (player's top fear) | Chute Deck, 16 items, Mirror/Thief counterplay, Party Chute, nemesis H2H |
 | RNG decides matches | Mirror drops, anti-RNG rules, Frenzy only at the end |
 | Real-time liquidity in new geos | Labelled GHOST policy-bots at 12 s, 50% trophies |
-| ARPDAU below bar ($0.055 gross vs $0.06) | Shared wardrobe, crate skins visible to rival, Party Chute cosmetics; fold-in rule if D7 < 10% |
+| ARPDAU below bar ($0.050 gross vs $0.06) | Shared wardrobe, crate skins visible to rival, Party Chute cosmetics; fold-in rule if D7 < 10% |
 | Toxic taunting | Preset taunts, mute, no free text |

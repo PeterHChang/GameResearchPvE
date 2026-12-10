@@ -10,7 +10,8 @@
 | Drop Duel | 6 / 4 / 5 | 8 / 7 / 4 / 5 | #2 both: best 3-second ad; weak D30 alone |
 | Echo Arena | 5 / 4 / 5 | 7 / 6 / 4 / 4 | Cut as standalone; Gauntlet M5 mode |
 
-## Headline stats (v1.1 design values; nothing is measured yet)
+## Headline stats (v1.2 design values; nothing is measured yet)
+Status: **both reviewers APPROVE WITH CONDITIONS** (doc 16).
 | | Gauntlet | Drop Duel |
 |---|---|---|
 | Session / match | 2.5-4 min / 8-12 s runs | ~5 min / ~75 s matches |
@@ -19,9 +20,9 @@
 | Signature KPI | ≥4 victims per gauntlet per day; ≥45% open the defense report | ≥55% rematch rate |
 | Content | 13 traps + boss trap, 6 runners (sidegrades), 120 campaign levels | 16 items, 6-slot Chute Deck |
 | K (conservative model) | ≈ 0.18 | ≈ 0.16 |
-| Gross / net ARPDAU | $0.089 / $0.064 | $0.055 / $0.040 |
-| LTV180 gross / net | $0.70 / $0.51 | $0.33 / $0.24 |
-| Max paid CPI (net LTV180 ≥ 1.5x CPI) | ≈ $0.34 | ≈ $0.16 |
+| Gross / net ARPDAU | $0.089 / $0.064 | $0.050 / $0.036 |
+| LTV180 gross / net | $0.70 / $0.51 | $0.30 / $0.21 |
+| Max paid CPI (net LTV180 ≥ 1.5x CPI) | ≈ $0.34 | ≈ $0.14 |
 | Funding | $150K now; $500K scale at measured K ≥ 0.25 or net LTV ≥ 1.5x CPI; $900K ceiling | $100K cap until closed-beta K is measured |
 
 ## The uncomfortable truth the numbers show
