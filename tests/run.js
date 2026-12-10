@@ -65,6 +65,7 @@ const FRESH="try{localStorage.clear()}catch(e){}";
     ok(after[0]!==before[0],'drag did not change the grid');eq(after[1],before[1]-1,'pick not spent');
     // a plain tap on a tray item selects it but never places anything
     const t2=await pg.evaluate(()=>__g.trayRects[0]);if(t2){const m=await pg.evaluate(()=>JSON.stringify(__g.mine));await tap(pg,t2.x+t2.w/2,t2.y+t2.h/2);eq(await pg.evaluate(()=>JSON.stringify(__g.mine)),m,'tray tap placed a trap')}
+    const ev=await pg.evaluate(()=>Raider.getLog().map(e=>e.ev||e.e||e.name||e.type));ok(ev.includes('build_place'),'build_place not logged: '+ev.slice(-8));
     eq(pg.errs,[]);await close(pg)});
   await test('polish: killcam stays paused after the tab returns, RESUME continues',async()=>{const pg=await page('gauntlet.html',{init:FRESH});
     await tapPrimary(pg);await pg.waitForFunction(()=>__g.mode==='result',null,{timeout:40000});await tapPrimary(pg);await tapPrimary(pg);await pg.waitForTimeout(400);

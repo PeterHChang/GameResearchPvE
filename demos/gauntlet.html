@@ -135,7 +135,7 @@ cv.addEventListener('pointermove',e=>{if(bdrag&&bdrag.id===e.pointerId){const p=
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){down.used=true;gesture(dx<0?'L':'R')}else if(dy<-26&&Math.abs(dy)>Math.abs(dx)){down.used=true;gesture('J')}}});
 cv.addEventListener('pointercancel',()=>{down=null;bdrag=null});
 cv.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked()){bdrag=null;return}
-  if(bdrag&&bdrag.id===e.pointerId){const b=bdrag;bdrag=null;if(b.moved){const c=cellAt(p.x,p.y-DRAG_OFF);if(c){sel=b.k;buildCell(c.r,c.l)}else say('Drop it on the grid');}else{sel=sel===b.k?null:b.k;J.sfx('tap')}return}
+  if(bdrag&&bdrag.id===e.pointerId){const b=bdrag;bdrag=null;if(b.moved){const c=cellAt(p.x,p.y-DRAG_OFF);if(c){sel=b.k;buildCell(c.r,c.l)}else{say('Drop it on the grid');R.log('build_reject',{m:mode,k:b.k,why:'off_grid'})}}else{sel=sel===b.k?null:b.k;J.sfx('tap')}return}
   for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h&&Math.abs(d.x-p.x)<30&&Math.abs(d.y-p.y)<30){if((!J.locked()&&d.t>=modeAt)||b.always){J.sfx('tap');b.cb(p)}return}
   if(d.used)return;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){gesture(dx<0?'L':'R');return}if(dy<-26){gesture('J');return}queue.push('J');return}
@@ -204,11 +204,11 @@ function buildCell(r,l){
   const row=mine[r];
   if(!sel){ // remove a trap: needs a second tap on the same cell; never refunds a pick (the 3-pick budget cannot be gamed)
     if(mode!=='patch'&&(row.row||row.cells[l])){const now=performance.now();
-      if(pendRm&&pendRm.r===r&&(row.row||pendRm.l===l)&&now<pendRm.until){if(row.row)row.row=null;else row.cells[l]=null;pendRm=null;validCache={};J.sfx('pop');say(mode==='build'?'Trap removed (picks are not refunded)':'Trap removed');if(mode==='edit')saveGrid()}
+      if(pendRm&&pendRm.r===r&&(row.row||pendRm.l===l)&&now<pendRm.until){R.log('build_remove',{m:mode,k:row.row||row.cells[l],r});if(row.row)row.row=null;else row.cells[l]=null;pendRm=null;validCache={};J.sfx('pop');say(mode==='build'?'Trap removed (picks are not refunded)':'Trap removed');if(mode==='edit')saveGrid()}
       else{pendRm={r,l,until:now+2500};J.sfx('tick');say('Tap again to remove it')}}
     else if(mode==='patch'&&r!==patchRow)say('Patch goes in the glowing row');
-    else if(mode==='patch'||(mode==='build'&&picks>0)||mode==='edit')say('Drag a trap from the tray onto the grid');return}
-  const issue=placeIssue(r,l,sel);if(issue){say(issue);if(issue.startsWith('Bot'))J.sfx('lose');return}
+    else if(mode==='patch'||(mode==='build'&&picks>0)||mode==='edit'){say('Drag a trap from the tray onto the grid');R.log('build_hint',{m:mode})}return}
+  const issue=placeIssue(r,l,sel);if(issue){say(issue);R.log('build_reject',{m:mode,k:sel,why:issue.startsWith('Bot')?'bot':issue.startsWith('Trap cap')?'cap':issue.startsWith('Patch')?'patch_row':'taken'});if(issue.startsWith('Bot'))J.sfx('lose');return}
   const g=clone(mine),Rw=g[r];if(sel==='laser'||sel==='saw')Rw.row=sel;else Rw.cells[l]=sel;
   mine=g;validCache={};pendRm=null;J.sfx('pop');J.buzz(15);R.log('build_place',{m:mode,k:sel,r});
   if(mode==='patch'){patched=true;sel=null;say('Patched. Bot-validated.')}
