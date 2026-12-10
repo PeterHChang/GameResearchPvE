@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2d4a22">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Drop Duel demo</title>
 <meta name="claude:search" content="Playable prototype of Drop Duel, a split-screen sabotage race for phones. Two runners race up side-by-side roads; every four seconds three crates drop into a tray and you drag one onto your own road and fling one onto your rival's. Bombs, boulders, bananas, boosts, shields and rockets; tap your road to dodge. Race tracker, rematch streaks, head-to-head record, friend duel links with a labelled ghost. Bright toy-box look.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,9 +45,9 @@ const P=()=>R.p,D=()=>R.p.d;
 
 // ---------- state ----------
 let mode='boot',time=0,racers,items,flyers,offer,drag=null,btns=[],banner=null,stats,ai,later=[],nextDrop=0,paused=false,slowUntil=0,frenzyShown=false;
-let lastTick=-1,rival=null,resultAt=0,matchStart=0,rand=Math.random,linkInfo=null,cap=null,clip=null;
+let modeAt=0,lastClose=0,lastTick=-1,rival=null,resultAt=0,matchStart=0,rand=Math.random,linkInfo=null,cap=null,clip=null;
 function newRacer(t){return{t,y:0,lane:t===0?0:1,x:lanesX(t)[t===0?0:1],stun:0,spin:0,boost:0,rocket:0,shield:0,panic:0,shake:0,warn:0,warnLane:0}}
-function setMode(m){mode=m;preAt=0;banner=null;J.lock(m==='done'?500:350);btns=[];drag=null;R.log('screen',{s:m})}
+function setMode(m){mode=m;preAt=0;modeAt=performance.now();banner=null;J.lock(m==='done'?500:350);btns=[];drag=null;R.log('screen',{s:m})}
 function pickRival(){if(linkInfo)return{name:linkInfo.name,kind:'ghost',react:1.3-linkInfo.skill*0.6,dodge:0.45+linkInfo.skill*0.35,smart:0.6+linkInfo.skill*0.35,label:`GHOST · plays like ${linkInfo.name} · simulated`};
   const name=RIVALS[Math.floor(Math.random()*RIVALS.length)];const easy=D().tut<3;return{name,kind:'bot',react:easy?1.1:0.85,dodge:easy?0.6:0.82,smart:easy?0.85:1,label:`PRACTICE RIVAL · ${name} · bot`}}
 function start(isRematch){time=0;racers=[newRacer(0),newRacer(1)];items=[];flyers=[];later=[];offer=null;drag=null;ai=null;selKey=null;J.clearFx();paused=false;frenzyShown=false;slowUntil=0;
@@ -56,7 +56,7 @@ function start(isRematch){time=0;racers=[newRacer(0),newRacer(1)];items=[];flyer
 function deal(){const pick=()=>POOL[Math.floor(Math.random()*POOL.length)];let o=[pick(),pick(),pick()];if(Math.random()<0.25)o=['bomb','boulder','banana'].sort(()=>Math.random()-.5);
   if(D().tut<3&&!stats.dealt)o=['boost','bomb','banana'];stats.dealt=(stats.dealt||0)+1;
   const fr=time>=FRENZY_AT,win=fr?F_WINDOW:WINDOW;
-  offer={list:o.map((k,i)=>({k,i,used:null})),until:time+win,dur:win};
+  offer={list:o.map((k,i)=>({k,i,used:null})),until:time+win,dur:win,at:time};
   const vals=o.map((k,i)=>({k,i,v:ITEMS[k].v+(Math.random()-.5)*1.2*(1-rival.smart)*3}));vals.sort((a,b)=>b.v-a.v);
   ai={keep:vals[0].k,gift:vals[2].k,at:time+rival.react*0.6+Math.random()*rival.react*(fr?0.7:1.2),done:false};J.sfx('pop')}
 function launch(kind,from,toTrack,sx,sy){const r=racers[toTrack],L=lanesX(toTrack),lane=r.lane;
@@ -92,7 +92,7 @@ function stepRace(){time+=DT;
     if(placed>=2||time>=offer.until){if(placed<2){const left=offer.list.filter(c=>!c.used);const c=left[Math.floor(Math.random()*left.length)];
         if(!offer.list.some(c=>c.used==='keep')){c.used='keep';launch(c.k,1,1,trayX(c.i),TRAY+44);banner={msg:'TOO SLOW!',sub:'Hesitate and the chute picks for you.',until:performance.now()+1100}}}
       if(ai&&!ai.done){ai.done=true;launch(ai.gift,0,1,88,120);launch(ai.keep,0,0,88,120)}
-      offer=null;drag=null;nextDrop=time+(time>=FRENZY_AT?F_GAP:GAP)}}
+      lastClose=time;nextDrop=Math.max(time+0.3,offer.at+offer.dur+(offer.at>=FRENZY_AT?F_GAP:GAP));offer=null;drag=null}}
   if(racers.some(r=>r.y>=GOAL))finish()}
 function finish(){const win=racers[1].y>=racers[0].y,d=D(),gap=Math.round(Math.abs(racers[1].y-racers[0].y)/10);stats.win=win;stats.gap=gap;stats.t=+time.toFixed(1);
   d.matches++;if(win)d.wins++;const h=d.h2h[rival.name]||(d.h2h[rival.name]={w:0,l:0});win?h.w++:h.l++;
@@ -108,7 +108,7 @@ const trayX=i=>60+i*120;
 const blocked=()=>R.open;
 function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}}
 let downAt=null;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(blocked())return;const p=pt(e);downAt={...p,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(blocked())return;const p=pt(e);downAt={...p,id:e.pointerId,t:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(mode!=='race'||paused)return;
   if(p.x<52&&p.y<TOP)return; // pause button handled on pointerup
   if(offer&&p.y>TRAY){const c=offer.list.find(c=>!c.used&&Math.abs(p.x-trayX(c.i))<50);if(c){drag={c,x:p.x,y:p.y,id:e.pointerId};J.sfx('tap');return}}
@@ -117,8 +117,8 @@ cv.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){const p=pt
 cv.addEventListener('pointercancel',e=>{if(drag&&drag.id===e.pointerId)drag=null;downAt=null});
 cv.addEventListener('pointerup',e=>{const p=pt(e);const d=downAt;downAt=null;if(blocked())return;
   if(drag&&drag.id===e.pointerId){const c=drag.c;drag=null;if(p.y>TRAY-10)return;send(c,p.x<180?'gift':'keep',p.x,p.y);return}
-  if(!d||Math.abs(d.x-p.x)>30||Math.abs(d.y-p.y)>30)return;
-  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){if(!J.locked()||b.always){J.sfx('tap');b.cb()}return}});
+  if(!d||Math.abs(d.x-p.x)>30||Math.abs(d.y-p.y)>30)return;const fresh=d.t>=modeAt;
+  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h){if((!J.locked()&&fresh)||b.always){J.sfx('tap');b.cb()}return}});
 function send(c,how,x,y){if(!offer||c.used)return;if(offer.list.some(o=>o.used===how)){banner={msg:'ONE EACH!',sub:'One for you, one for them.',until:performance.now()+900};return}
   c.used=how;if(how==='gift'&&c.k==='boost')stats.giftedBoost=true;R.log('crate',{how,k:c.k,ms:Math.round((offer.dur-(offer.until-time))*1000)});launch(c.k,1,how==='keep'?1:0,x,y);J.buzz(15)}
 function dodge(){const r=racers[1];if(r.rocket>0)return;r.lane=1-r.lane;J.sfx('whoosh')}
@@ -165,7 +165,7 @@ function drawTrack(tr,r,t){const T=TR[tr];ctx.fillStyle=C.road;ctx.fillRect(T.x0
   ctx.fillStyle=T.col;ctx.fillRect(T.x0,TOP,5,TRAY-TOP);ctx.fillRect(T.x1-5,TOP,5,TRAY-TOP);
   ctx.strokeStyle='#e0bd82';ctx.lineWidth=3;ctx.setLineDash([16,16]);ctx.lineDashOffset=-r.y;const mx=(T.x0+T.x1)/2;ctx.beginPath();ctx.moveTo(mx,TOP);ctx.lineTo(mx,TRAY);ctx.stroke();ctx.setLineDash([]);
   const fy=RY-(GOAL-r.y);if(fy>TOP-20&&fy<TRAY){for(let i=0;i<8;i++){ctx.fillStyle=i%2?'#fff':C.ink;ctx.fillRect(T.x0+i*(T.x1-T.x0)/8,fy-8,(T.x1-T.x0)/8,16)}}
-  if(D().tut<3&&time<14){ctx.globalAlpha=0.22;txt(tr?'YOURS':'THEIRS',mx,TOP+90,30,T.col);ctx.globalAlpha=1}
+  if(D().tut<3&&time<14&&mode!=='clip'){ctx.globalAlpha=0.22;txt(tr?'YOURS':'THEIRS',mx,TOP+90,30,T.col);ctx.globalAlpha=1}
   for(const it of items)if(it.track===tr){const y=RY-(it.y-r.y);if(y<TOP-10||y>TRAY)continue;const x=lanesX(tr)[it.lane];
     ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(x,y+14,14,5,0,0,7);ctx.fill();
     if(tr===1&&it.armed&&ITEMS[it.kind].hz&&it.lane===r.lane){ctx.strokeStyle=`rgba(229,56,59,${0.5+0.5*Math.sin(t*14)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.stroke()}
@@ -193,9 +193,10 @@ function drawRace(now){const t=now/1000;
   if(offer){const frac=Math.max(0,(offer.until-time)/offer.dur);rr(20,TRAY+10,320,8,4,'#0004');rr(20,TRAY+10,320*frac,8,4,frac<0.3?C.red:C.gold);const tk=Math.floor(time*4);if(frac<0.3&&tk!==lastTick){lastTick=tk;J.sfx('tick')}
     offer.list.forEach(c=>{if(c.used||(drag&&drag.c===c))return;crate(c.k,trayX(c.i),TRAY+62,1);txt(ITEMS[c.k].label,trayX(c.i),TRAY+104,11,C.cream,'center','Nunito')});
     txt('← THEIRS',8,TRAY-14,13,C.orange,'left');txt('YOURS →',352,TRAY-14,13,C.blue,'right')}
-  else{const k=Math.max(0,Math.min(1,1-(nextDrop-time)/(time>=FRENZY_AT?F_GAP:GAP)));ctx.strokeStyle='#0004';ctx.lineWidth=8;ctx.beginPath();ctx.arc(180,TRAY+58,22,0,7);ctx.stroke();ctx.strokeStyle=C.gold;ctx.beginPath();ctx.arc(180,TRAY+58,22,-Math.PI/2,-Math.PI/2+k*6.283);ctx.stroke();txt('NEXT DROP',180,TRAY+96,12,'#f3dcc5','center','Nunito')}
+  else if(mode==='clip'){}
+  else{const k=Math.max(0,Math.min(1,1-(nextDrop-time)/Math.max(0.6,nextDrop-lastClose)));ctx.strokeStyle='#0004';ctx.lineWidth=8;ctx.beginPath();ctx.arc(180,TRAY+58,22,0,7);ctx.stroke();ctx.strokeStyle=C.gold;ctx.beginPath();ctx.arc(180,TRAY+58,22,-Math.PI/2,-Math.PI/2+k*6.283);ctx.stroke();txt('NEXT DROP',180,TRAY+96,12,'#f3dcc5','center','Nunito')}
   if(drag){const side=drag.y<TRAY-10?(drag.x<180?0:1):-1;if(side>=0){ctx.fillStyle=(side?C.blue:C.orange)+'33';ctx.fillRect(TR[side].x0,TOP,TR[side].x1-TR[side].x0,TRAY-TOP);txt(side?'KEEP':'FLING!',(TR[side].x0+TR[side].x1)/2,TOP+40,22,side?C.blue:C.orange)}crate(drag.c.k,drag.x,drag.y,1.15)}
-  drawFinger(t);tracker()}
+  if(mode!=='clip'){drawFinger(t);tracker()}}
 function ladder(){const d=D();let i=LADDER.length-1;while(d.trophies<LADDER[i].t)i--;return{cur:LADDER[i],next:LADDER[i+1]}}
 let acc=0,lastT=performance.now();
 function frame(){btns=[];const now=performance.now();let dt=Math.min(0.1,(now-lastT)/1000);lastT=now;if(J.paused)dt=0;J.update(dt);

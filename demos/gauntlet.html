@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2b1b17">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Gauntlet demo</title>
 <meta name="claude:search" content="Playable prototype of Gauntlet, a one-thumb mobile trap-run game. Raid sample players' three-lane trap gauntlets by swiping lanes and tapping to jump, name and tweak your own bot-validated gauntlet, come back to a defense report of simulated raiders with a killcam, take revenge, run the Daily Gauntlet and share challenge links. Sandstone temple look with spikes, saws, lasers, walls and crushers.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -135,7 +135,7 @@ cv.addEventListener('pointermove',e=>{if(!down||down.used||down.id!==e.pointerId
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){down.used=true;gesture(dx<0?'L':'R')}else if(dy<-26&&Math.abs(dy)>Math.abs(dx)){down.used=true;gesture('J')}}});
 cv.addEventListener('pointercancel',()=>{down=null});
 cv.addEventListener('pointerup',e=>{if(!down||down.id!==e.pointerId)return;const p=toPt(e),dx=p.x-down.x,dy=p.y-down.y;const d=down;down=null;if(blocked())return;
-  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h&&Math.abs(d.x-p.x)<30&&Math.abs(d.y-p.y)<30){if(!J.locked()||b.always){J.sfx('tap');b.cb(p)}return}
+  for(const b of btns)if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h&&Math.abs(d.x-p.x)<30&&Math.abs(d.y-p.y)<30){if((!J.locked()&&d.t>=modeAt)||b.always){J.sfx('tap');b.cb(p)}return}
   if(d.used)return;
   if(mode==='run'&&!paused){if(Math.abs(dx)>26&&Math.abs(dx)>Math.abs(dy)){gesture(dx<0?'L':'R');return}if(dy<-26){gesture('J');return}queue.push('J');return}
   if(J.locked())return;
@@ -149,8 +149,8 @@ function gesture(a){if(mode==='run'&&!paused)queue.push(a)}
 
 // ---------- state ----------
 let mode='boot',run=null,log=[],target=null,lastLog=null,banner=null,flash=0,paused=false,firstTap=null,firstResult=null,result=null;
-let koShown=0,mine=clone(MINE),picks=3,offers=[],sel=null,report=null,watch=null,patchRow=-1,patched=false,ftue=false,hint=null,nearRow=-1,nearFlag=false,lastRowSeen=-1,victimAnim=0,unlockMsg=null,clipEnd=0;
-function setMode(m){mode=m;toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
+let modeAt=0,koShown=0,mine=clone(MINE),picks=3,offers=[],sel=null,report=null,watch=null,patchRow=-1,patched=false,ftue=false,hint=null,nearRow=-1,nearFlag=false,lastRowSeen=-1,victimAnim=0,unlockMsg=null,clipEnd=0;
+function setMode(m){mode=m;modeAt=performance.now();toast=null;banner=null;J.lock(350);btns=[];R.log('screen',{s:m})}
 function say(msg,ms){toast={msg,until:performance.now()+(ms||1800)}}
 function setPause(v){if(mode!=='run'&&mode!=='dreplay'&&mode!=='replay')return;if(v===paused)return;paused=v;holdKeys={};queue=[];if(v)R.log('pause',{m:mode});J.lock(300)}
 J.onPause=()=>{holdKeys={};if(mode==='run')setPause(true);else if(mode==='dreplay'||mode==='replay')paused=true};
@@ -302,7 +302,7 @@ function drawGrid(gx,gy,cw,ch,hl,grid){grid=grid||mine;
   for(let r=0;r<ROWS;r++){const y=gy+(ROWS-1-r)*ch,row=grid[r];ctx.fillStyle=r===hl?(Math.floor(performance.now()/300)%2?'#ffcf3f':'#ffe48a'):r%2?C.floor2:C.floor;ctx.fillRect(gx,y,cw*3,ch);
     const mini=ch<20,ks=mini?Math.min(cw/80,ch/29)*0.9:0;if(row.row)drawRowTrap(row.row,y+ch/2,0,r,true,mini?gx+4:gx+6,mini?cw*3-8:cw*3-12,ks);row.cells.forEach((c,l)=>{if(c)drawTrap(c,gx+cw*l+cw/2,y+ch/2,0,r,l,true,ks)})}
   ctx.strokeStyle='#0002';ctx.lineWidth=1;for(let l=1;l<3;l++){ctx.beginPath();ctx.moveTo(gx+cw*l,gy);ctx.lineTo(gx+cw*l,gy+ch*ROWS);ctx.stroke()}
-  txt('VAULT',gx+cw*1.5,gy-16,13,C.gold);txt('START',gx+cw*1.5,gy+ch*ROWS+16,13,C.dim)}
+  if(ch>=12){txt('VAULT',gx+cw*1.5,gy-16,13,C.gold);txt('START',gx+cw*1.5,gy+ch*ROWS+16,13,C.dim)}}
 
 // ---------- training hints ----------
 function hintFor(s){if(!(target&&(target.kind==='training'||target.kind==='link'))||P().g.tut>=2)return null;

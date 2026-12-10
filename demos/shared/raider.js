@@ -131,7 +131,7 @@
       <div style="display:flex;gap:8px;margin-top:10px"><button class="rz-btn" data-sku="pass" style="flex:1">Pass $4.99 · $0.17/day</button><button class="rz-btn alt" data-sku="weekpass" style="flex:1">Week $0.99 · $0.14/day</button></div>`,
       el=>el.querySelectorAll('[data-sku]').forEach(b=>b.onclick=()=>{const s=SKUS.find(x=>x.id===b.dataset.sku);log('sku_tap',{sku:s.id,price:s.price,src:'pass',session_index:session.index});fakeDoor(s,'pass')}))}
   function openQuests(game,onChange){const list=quests(game);const st=STREAK.map((r,i)=>`<div style="flex:1;text-align:center;padding:6px 0;border-radius:10px;border:2px solid #2b1b17;background:${i<p.streak.n?'#ffcf3f':'#fff'};font-size:11px;font-weight:900">D${i+1}<br>${r.c?r.c+'c':r.g+'💎'}</div>`).join('');
-    sheet(`<h2>Today</h2><p class="rz-note">Quests reset at midnight. Missing a day only resets the streak; it can never be bought back.</p>
+    sheet(`<h2>Today</h2><p class="rz-note">Quests reset at 00:00 UTC. Missing a day only resets the streak; it can never be bought back.</p>
       <h3>Streak · day ${p.streak.n}/7</h3><div style="display:flex;gap:4px">${st}</div>
       <button class="rz-btn" data-streak style="width:100%;margin-top:8px" ${p.streak.claimed===today()?'disabled':''}>${p.streak.claimed===today()?'Chest opened · next one tomorrow':'Open daily chest · day '+p.streak.n}</button>
       <h3>Quests</h3>${list.map(q=>`<div class="rz-row"><div class="rz-grow"><b>${esc(q.t)}</b><small>${q.have}/${q.n} · +${q.c} coins</small><div class="rz-bar"><i style="width:${q.have/q.n*100}%"></i></div></div><button class="rz-btn ${q.done&&!q.claimed?'':'alt'}" data-q="${q.id}" ${q.done&&!q.claimed?'':'disabled'}>${q.claimed?'✓':'Claim'}</button></div>`).join('')}`,
@@ -143,7 +143,7 @@
     sheet(`<h2>Daily chest</h2><div class="rz-row"><div class="rz-grow"><b>+${esc(base)}</b><small>Day ${p.streak.n} of 7. Already added to your wallet.</small></div></div>
       ${left>0?`<button class="rz-btn" data-ad style="width:100%">Double it · watch a prototype ad (${left}/${AD_CAP} left today)</button>`:'<p class="rz-note">Ad doubles used up for today.</p>'}
       <button class="rz-btn alt" data-skip style="width:100%;margin-top:8px">Keep ${esc(base)}</button>`,
-      el=>{const ad=el.querySelector('[data-ad]');if(ad)ad.onclick=()=>{if(!useAd())return;log('ad_watch',{place:'daily_chest'});let n=3;
+      el=>{const ad=el.querySelector('[data-ad]');if(ad)ad.onclick=()=>{if(!R.useAd())return;log('ad_watch',{place:'daily_chest'});let n=3;
           sheet(`<h2>Prototype ad</h2><p class="rz-note">A real rewarded video would play here. Nothing is shown or tracked by an ad network in this prototype.</p><div class="rz-row" style="justify-content:center"><b data-n style="font:400 40px 'Lilita One',sans-serif">3</b></div>`,el2=>{
             const iv=setInterval(()=>{n--;const t=el2.querySelector('[data-n]');if(t)t.textContent=n;if(n<=0){clearInterval(iv);if(r.c)p.coins+=r.c;if(r.g)addGems(r.g,'chest_ad');save();log('ad_reward',{place:'daily_chest'});try{Juice.sfx('coin')}catch(e){}
               sheet(`<h2>Doubled!</h2><div class="rz-row"><div class="rz-grow"><b>+${esc(base)} more</b></div></div><button class="rz-btn" data-ok style="width:100%">Nice</button>`,el3=>el3.querySelector('[data-ok]').onclick=()=>{openQuests(game,onChange);onChange&&onChange()})}},1000)})};

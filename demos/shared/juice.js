@@ -54,7 +54,7 @@
   function sfx(name){try{SFX[name]&&SFX[name]()}catch(e){}}
 
   // ---------- haptics ----------
-  function buzz(p){if(!setting('haptics'))return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+  function buzz(p){if(!setting('haptics'))return;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
   // ---------- shake / hit-stop / particles / pops ----------
   const fx={shake:0,stop:0,parts:[],pops:[]};
